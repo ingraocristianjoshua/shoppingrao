@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prodotti xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="prodotti.xsd"
+          categoria="elettronica">
+  <prodotto>
+    <id>1</id>
+    <nome>iPhone 16 Pro Max</nome>
+    <descrizione>Display Super Retina XDR OLED da 6.9 pollici con ProMotion 120Hz, chip A18 Pro, telaio in titanio grado 5, Controllo Fotocamera e fotocamera Fusion da 48 MP con teleobiettivo 5x.</descrizione>
+    <prezzo>1489.00</prezzo>
+    <marca>Apple</marca>
+    <immagine>immagini/smartphone.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>2</id>
+    <nome>AirPods Max Wireless</nome>
+    <descrizione>Cuffie circumaurali wireless ad alta fedeltà con cancellazione attiva del rumore pro, modalità Trasparenza, audio spaziale personalizzato e ricarica tramite porta USB-C.</descrizione>
+    <prezzo>579.00</prezzo>
+    <marca>Apple</marca>
+    <immagine>immagini/cuffie.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>3</id>
+    <nome>Apple Watch Ultra 2</nome>
+    <descrizione>Cassa in titanio aerospaziale da 49 mm, schermo Retina fino a 3000 nit, GPS a doppia frequenza ad altissima precisione e autonomia prolungata fino a 72 ore.</descrizione>
+    <prezzo>909.00</prezzo>
+    <marca>Apple</marca>
+    <immagine>immagini/smartwatch.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>4</id>
+    <nome>MacBook Pro 16" M4 Max</nome>
+    <descrizione>Portatile professionale con schermo Liquid Retina XDR da 16.2 pollici, chip M4 Max con CPU 16-core e GPU 40-core, 36 GB di memoria unificata e SSD da 1 TB.</descrizione>
+    <prezzo>2999.00</prezzo>
+    <marca>Apple</marca>
+    <immagine>immagini/laptop.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>5</id>
+    <nome>iPad Pro 13" M4</nome>
+    <descrizione>Tablet sottilissimo da soli 5.1 mm con chip M4 di nuova generazione, spettacolare display Ultra Retina XDR Tandem OLED e supporto Apple Pencil Pro.</descrizione>
+    <prezzo>1569.00</prezzo>
+    <marca>Apple</marca>
+    <immagine>immagini/tablet.png</immagine>
+    <disponibilita>In esaurimento</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>6</id>
+    <nome>HomePod 2a Generazione</nome>
+    <descrizione>Altoparlante domestico smart wireless ad alta fedeltà con audio computazionale avanzato, bassi ricchi e profondi e supporto Audio Spaziale con Dolby Atmos.</descrizione>
+    <prezzo>349.00</prezzo>
+    <marca>Apple</marca>
+    <immagine>immagini/speaker.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+</prodotti>

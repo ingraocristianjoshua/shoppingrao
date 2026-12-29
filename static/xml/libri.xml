@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prodotti xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="prodotti.xsd"
+          categoria="libri">
+  <prodotto>
+    <id>101</id>
+    <nome>Clean Code: Guida per artigiani del software</nome>
+    <descrizione>Il manuale fondamentale di Robert C. Martin su come scrivere codice leggibile, elegante, testabile e manutenibile nel tempo.</descrizione>
+    <prezzo>42.50</prezzo>
+    <marca>Pearson</marca>
+    <immagine>immagini/libro_cleancode.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>102</id>
+    <nome>Il Signore degli Anelli</nome>
+    <descrizione>La monumentale opera fantasy di J.R.R. Tolkien raccolta in un unico volume illustrato con mappe dettagliate della Terra di Mezzo.</descrizione>
+    <prezzo>35.00</prezzo>
+    <marca>Bompiani</marca>
+    <immagine>immagini/libro_signoreanelli.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>103</id>
+    <nome>1984</nome>
+    <descrizione>Il capolavoro distopico di George Orwell sul Grande Fratello, la psicopolizia e la manipolazione sistematica della verita e del linguaggio.</descrizione>
+    <prezzo>12.90</prezzo>
+    <marca>Mondadori</marca>
+    <immagine>immagini/libro_1984.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>104</id>
+    <nome>Design Patterns: Elementi per il riuso di software</nome>
+    <descrizione>Il celebre testo della Gang of Four che cataloga e descrive le soluzioni architetturali piu collaudate nell ingegneria del software orientata agli oggetti.</descrizione>
+    <prezzo>49.90</prezzo>
+    <marca>Addison-Wesley</marca>
+    <immagine>immagini/libro_designpatterns.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>105</id>
+    <nome>Sapiens: Da animali a dei</nome>
+    <descrizione>Un saggio travolgente di Yuval Noah Harari che ripercorre l intera storia dell umanita, dalle prime specie umane fino alle sfide del XXI secolo.</descrizione>
+    <prezzo>18.00</prezzo>
+    <marca>Bompiani</marca>
+    <immagine>immagini/libro_sapiens.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>106</id>
+    <nome>Il Piccolo Principe</nome>
+    <descrizione>Il celebre racconto poetico di Antoine de Saint-Exupery sull amicizia, la sensibilita e la capacita di vedere l essenziale con il cuore.</descrizione>
+    <prezzo>9.50</prezzo>
+    <marca>Bompiani</marca>
+    <immagine>immagini/libro_piccoloprincipe.png</immagine>
+    <disponibilita>In esaurimento</disponibilita>
+  </prodotto>
+</prodotti>

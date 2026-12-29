@@ -1,0 +1,17 @@
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/config/AppConfig.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/config/DatabaseConnectionManager.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/controller/AdminProdottiServlet.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/controller/AdminRequestHelper.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/controller/LoginServlet.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/controller/LogoutServlet.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/controller/ModificaProdottoServlet.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/controller/ProdottoApiServlet.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/dao/JdbcProdottoDao.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/dao/ProdottoDao.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/filter/AdminAuthFilter.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/filter/CorsFilter.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/model/Prodotto.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/service/NotFoundException.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/service/ProdottoService.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/service/ValidationException.java
+/Users/cristianingrao/Documents/shoppingrao/archivio-prodotti-service/src/main/java/it/shoppingrao/archivio/util/XmlResponseBuilder.java

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!-- ======================================================================
+       Schema XML per la gestione del carrello (carrello.xsd)
+       Design: Venetian Blind (tipi globali riusabili)
+       ====================================================================== -->
+
+  <!-- Definizione del tipo complesso per il singolo elemento nel carrello -->
+  <xs:complexType name="tipoElementoCarrello">
+    <xs:sequence>
+      <xs:element name="idProdotto" type="xs:positiveInteger" />
+      <xs:element name="nome" type="xs:string" />
+      <xs:element name="prezzoUnitario" type="xs:decimal" />
+      <xs:element name="quantita" type="xs:positiveInteger" />
+      <xs:element name="immagine" type="xs:string" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Elemento radice del documento carrello -->
+  <xs:element name="carrello">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="elemento" type="tipoElementoCarrello" minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

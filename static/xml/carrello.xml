@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<carrello xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="carrello.xsd">
+  <elemento>
+    <idProdotto>1</idProdotto>
+    <nome>iPhone 16 Pro Max</nome>
+    <prezzoUnitario>1489.00</prezzoUnitario>
+    <quantita>1</quantita>
+    <immagine>immagini/smartphone.png</immagine>
+  </elemento>
+  <elemento>
+    <idProdotto>2</idProdotto>
+    <nome>AirPods Max Wireless</nome>
+    <prezzoUnitario>579.00</prezzoUnitario>
+    <quantita>1</quantita>
+    <immagine>immagini/cuffie.png</immagine>
+  </elemento>
+</carrello>

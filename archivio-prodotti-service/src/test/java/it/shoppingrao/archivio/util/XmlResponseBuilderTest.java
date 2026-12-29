@@ -1,0 +1,38 @@
+package it.shoppingrao.archivio.util;
+
+import it.shoppingrao.archivio.model.Prodotto;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class XmlResponseBuilderTest {
+
+    @Test
+    void buildProdottiCategoriaXml_esportaSoloCampiXmlPrevisti() {
+        Prodotto p = new Prodotto();
+        p.setId(1L);
+        p.setCategoria("elettronica");
+        p.setNome("iPhone 16 & Pro");
+        p.setDescrizione("Display OLED");
+        p.setPrezzo(new BigDecimal("1489.0"));
+        p.setMarca("Apple");
+        p.setImmagine("immagini/smartphone.png");
+        p.setDisponibilita("Disponibile");
+        // Campi interni che NON devono essere esportati nell'XML
+        p.setSku("INTERNAL-SKU-01");
+        p.setQuantitaStock(99);
+        p.setNoteInterne("Nota riservata");
+
+        String xml = XmlResponseBuilder.buildProdottiCategoriaXml("elettronica", List.of(p));
+
+        assertTrue(xml.contains("<prodotti categoria=\"elettronica\">"));
+        assertTrue(xml.contains("<nome>iPhone 16 &amp; Pro</nome>"));
+        assertTrue(xml.contains("<prezzo>1489.00</prezzo>"));
+        assertFalse(xml.contains("INTERNAL-SKU-01"));
+        assertFalse(xml.contains("Nota riservata"));
+    }
+}

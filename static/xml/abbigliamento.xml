@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prodotti xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="prodotti.xsd"
+          categoria="abbigliamento">
+  <prodotto>
+    <id>201</id>
+    <nome>The North Face Piumino 1996 Retro Nuptse</nome>
+    <descrizione>Iconica giacca termica imbottita in piumino d'oca 700 con finitura idrorepellente DWR durevole, cappuccio ripiegabile nel colletto e chiusura a zip integrale.</descrizione>
+    <prezzo>350.00</prezzo>
+    <marca>The North Face</marca>
+    <immagine>immagini/giacca.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>202</id>
+    <nome>Patagonia P-6 Logo Responsibili-Tee</nome>
+    <descrizione>T-shirt classica a maniche corte realizzata al 100% con tessuti riciclati da scarti tessili e bottiglie, stampa serigrafica con inchiostri privi di PVC e ftalati.</descrizione>
+    <prezzo>45.00</prezzo>
+    <marca>Patagonia</marca>
+    <immagine>immagini/tshirt.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>203</id>
+    <nome>Levi's 501 Original Fit Jeans</nome>
+    <descrizione>Il leggendario jeans dal taglio dritto d'ispirazione vintage con classica chiusura a bottoni sul davanti, denim rigido 100% cotone resistente e cinque tasche.</descrizione>
+    <prezzo>110.00</prezzo>
+    <marca>Levi's</marca>
+    <immagine>immagini/jeans.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>204</id>
+    <nome>Champion Reverse Weave Classic Hoodie</nome>
+    <descrizione>Felpa premium pesante in cotone a trama orizzontale antirisucchio, tasca frontale a marsupio, polsini elasticizzati e logo 'C' ricamato sulla manica sinistra.</descrizione>
+    <prezzo>85.00</prezzo>
+    <marca>Champion</marca>
+    <immagine>immagini/felpa.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>205</id>
+    <nome>Nike Air Jordan 1 Retro High OG</nome>
+    <descrizione>L'iconica sneaker da basket in pregiata pelle pieno fiore con ammortizzazione Nike Air nell'intersuola, suola in gomma piena con punto di torsione e dettagli rétro.</descrizione>
+    <prezzo>189.99</prezzo>
+    <marca>Nike</marca>
+    <immagine>immagini/sneakers.png</immagine>
+    <disponibilita>In esaurimento</disponibilita>
+  </prodotto>
+  <prodotto>
+    <id>206</id>
+    <nome>Ralph Lauren Camicia Oxford Custom Slim Fit</nome>
+    <descrizione>Raffinata camicia a maniche lunghe in puro cotone Oxford traspirante con colletto button-down, carrè posteriore con piega a cannone ed esclusivo pony multicolore ricamato.</descrizione>
+    <prezzo>149.00</prezzo>
+    <marca>Ralph Lauren</marca>
+    <immagine>immagini/camicia.png</immagine>
+    <disponibilita>Disponibile</disponibilita>
+  </prodotto>
+</prodotti>

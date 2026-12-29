@@ -1,0 +1,100 @@
+package it.shoppingrao.archivio.controller;
+
+import it.shoppingrao.archivio.model.Prodotto;
+import it.shoppingrao.archivio.service.NotFoundException;
+import it.shoppingrao.archivio.service.ProdottoService;
+import it.shoppingrao.archivio.service.ValidationException;
+import it.shoppingrao.archivio.util.XmlResponseBuilder;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.List;
+
+/**
+ * API Pubbliche XML (senza autenticazione):
+ * - GET /api/prodotti?categoria=elettronica[&limit=5] -> elenco casuale XML
+ * - GET /api/prodotti/{id}                            -> dettaglio singolo prodotto XML
+ */
+@WebServlet("/api/prodotti/*")
+public class ProdottoApiServlet extends HttpServlet {
+
+    private final ProdottoService prodottoService = new ProdottoService();
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.setCharacterEncoding("UTF-8");
+        resp.setContentType("application/xml; charset=UTF-8");
+
+        String pathInfo = req.getPathInfo();
+        try {
+            if (pathInfo == null || "/".equals(pathInfo)) {
+                gestisciElencoCasuale(req, resp);
+            } else {
+                gestisciSingoloProdotto(pathInfo, resp);
+            }
+        } catch (ValidationException e) {
+            inviaErroreXml(resp, HttpServletResponse.SC_BAD_REQUEST, "BAD_REQUEST", e.getMessage());
+        } catch (NotFoundException e) {
+            inviaErroreXml(resp, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", e.getMessage());
+        } catch (SQLException e) {
+            inviaErroreXml(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "DB_ERROR",
+                    "Errore di accesso al database prodotti.");
+        }
+    }
+
+    private void gestisciElencoCasuale(HttpServletRequest req, HttpServletResponse resp)
+            throws SQLException, IOException {
+        String categoria = req.getParameter("categoria");
+        if (categoria == null || categoria.isBlank()) {
+            throw new ValidationException("Parametro 'categoria' obbligatorio (es. ?categoria=elettronica).");
+        }
+
+        Integer limit = null;
+        String limitParam = req.getParameter("limit");
+        if (limitParam != null && !limitParam.isBlank()) {
+            try {
+                limit = Integer.parseInt(limitParam.trim());
+                if (limit <= 0 || limit > 50) {
+                    throw new ValidationException("Il parametro 'limit' deve essere compreso tra 1 e 50.");
+                }
+            } catch (NumberFormatException e) {
+                throw new ValidationException("Il parametro 'limit' deve essere un numero intero valido.");
+            }
+        }
+
+        List<Prodotto> prodotti = prodottoService.getProdottiCasualiPerCategoria(categoria, limit);
+        String xml = XmlResponseBuilder.buildProdottiCategoriaXml(categoria.trim().toLowerCase(), prodotti);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().write(xml);
+    }
+
+    private void gestisciSingoloProdotto(String pathInfo, HttpServletResponse resp)
+            throws SQLException, IOException {
+        String rawId = pathInfo.startsWith("/") ? pathInfo.substring(1) : pathInfo;
+        if (rawId.contains("/") || rawId.isBlank()) {
+            throw new ValidationException("Percorso non valido. Usa /api/prodotti/{id}.");
+        }
+
+        long id;
+        try {
+            id = Long.parseLong(rawId.trim());
+        } catch (NumberFormatException e) {
+            throw new ValidationException("ID prodotto non valido: '" + rawId + "'.");
+        }
+
+        Prodotto prodotto = prodottoService.getProdottoById(id);
+        String xml = XmlResponseBuilder.buildSingoloProdottoXml(prodotto);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().write(xml);
+    }
+
+    private void inviaErroreXml(HttpServletResponse resp, int status, String codice, String messaggio)
+            throws IOException {
+        resp.setStatus(status);
+        resp.getWriter().write(XmlResponseBuilder.buildErroreXml(codice, messaggio));
+    }
+}

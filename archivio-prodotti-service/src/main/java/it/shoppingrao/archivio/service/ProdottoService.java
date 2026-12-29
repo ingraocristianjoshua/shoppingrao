@@ -1,0 +1,139 @@
+package it.shoppingrao.archivio.service;
+
+import it.shoppingrao.archivio.config.AppConfig;
+import it.shoppingrao.archivio.dao.JdbcProdottoDao;
+import it.shoppingrao.archivio.dao.ProdottoDao;
+import it.shoppingrao.archivio.model.Prodotto;
+
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Strato Service per logica applicativa e validazione dei prodotti.
+ */
+public class ProdottoService {
+
+    private static final Set<String> CATEGORIE_VALIDE = Set.of("elettronica", "libri", "abbigliamento");
+    private final ProdottoDao prodottoDao;
+
+    public ProdottoService() {
+        this(new JdbcProdottoDao());
+    }
+
+    public ProdottoService(ProdottoDao prodottoDao) {
+        this.prodottoDao = prodottoDao;
+    }
+
+    /**
+     * Restituisce un sottoinsieme casuale di prodotti attivi per la categoria richiesta.
+     * Se customLimit è nullo o fuori intervallo (1..50), usa il valore in config.properties.
+     */
+    public List<Prodotto> getProdottiCasualiPerCategoria(String categoria, Integer customLimit) throws SQLException {
+        String cat = normalizzaCategoria(categoria);
+        if (!CATEGORIE_VALIDE.contains(cat)) {
+            throw new ValidationException("Categoria non valida: '" + categoria + "'. Valori ammessi: elettronica, libri, abbigliamento.");
+        }
+        int limit = (customLimit != null && customLimit > 0 && customLimit <= 50)
+                ? customLimit
+                : AppConfig.getApiRandomLimit();
+        return prodottoDao.findRandomByCategoria(cat, limit);
+    }
+
+    /**
+     * Recupera un singolo prodotto per ID (usato anche dal Servizio 1 via API XML).
+     */
+    public Prodotto getProdottoById(long id) throws SQLException {
+        if (id <= 0) {
+            throw new ValidationException("L'ID del prodotto deve essere un numero positivo.");
+        }
+        return prodottoDao.findById(id)
+                .orElseThrow(() -> new NotFoundException("Prodotto con ID " + id + " non trovato nell'archivio."));
+    }
+
+    public List<Prodotto> getTuttiProdottiAdmin(String categoriaFilter) throws SQLException {
+        String filter = (categoriaFilter != null && !categoriaFilter.isBlank())
+                ? normalizzaCategoria(categoriaFilter)
+                : null;
+        return prodottoDao.findAll(filter);
+    }
+
+    public long creaProdotto(Prodotto prodotto) throws SQLException {
+        validaProdotto(prodotto);
+        return prodottoDao.insert(prodotto);
+    }
+
+    public void aggiornaProdotto(Prodotto prodotto) throws SQLException {
+        if (prodotto.getId() == null || prodotto.getId() <= 0) {
+            throw new ValidationException("ID prodotto non valido per l'aggiornamento.");
+        }
+        validaProdotto(prodotto);
+        boolean updated = prodottoDao.update(prodotto);
+        if (!updated) {
+            throw new NotFoundException("Impossibile aggiornare: prodotto ID " + prodotto.getId() + " non trovato.");
+        }
+    }
+
+    public void eliminaProdotto(long id) throws SQLException {
+        if (id <= 0) {
+            throw new ValidationException("ID prodotto non valido per l'eliminazione.");
+        }
+        boolean deleted = prodottoDao.deleteById(id);
+        if (!deleted) {
+            throw new NotFoundException("Impossibile eliminare: prodotto ID " + id + " non trovato.");
+        }
+    }
+
+    private void validaProdotto(Prodotto p) {
+        if (p == null) {
+            throw new ValidationException("Dati prodotto mancanti.");
+        }
+        String cat = normalizzaCategoria(p.getCategoria());
+        if (!CATEGORIE_VALIDE.contains(cat)) {
+            throw new ValidationException("Categoria non valida. Scegli tra: elettronica, libri, abbigliamento.");
+        }
+        p.setCategoria(cat);
+
+        if (isBlank(p.getNome())) {
+            throw new ValidationException("Il nome del prodotto è obbligatorio.");
+        }
+        p.setNome(p.getNome().trim());
+
+        if (isBlank(p.getDescrizione())) {
+            throw new ValidationException("La descrizione del prodotto è obbligatoria.");
+        }
+        p.setDescrizione(p.getDescrizione().trim());
+
+        if (p.getPrezzo() == null || p.getPrezzo().compareTo(BigDecimal.ZERO) < 0) {
+            throw new ValidationException("Il prezzo deve essere maggiore o uguale a zero.");
+        }
+
+        if (isBlank(p.getMarca())) {
+            throw new ValidationException("La marca / editore è obbligatoria.");
+        }
+        p.setMarca(p.getMarca().trim());
+
+        if (isBlank(p.getImmagine())) {
+            throw new ValidationException("Il percorso dell'immagine è obbligatorio.");
+        }
+        p.setImmagine(p.getImmagine().trim());
+
+        if (isBlank(p.getDisponibilita())) {
+            throw new ValidationException("Lo stato di disponibilità è obbligatorio.");
+        }
+        p.setDisponibilita(p.getDisponibilita().trim());
+
+        if (p.getQuantitaStock() == null || p.getQuantitaStock() < 0) {
+            throw new ValidationException("La quantità a stock non può essere negativa.");
+        }
+    }
+
+    private String normalizzaCategoria(String categoria) {
+        return categoria == null ? "" : categoria.trim().toLowerCase();
+    }
+
+    private boolean isBlank(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+}

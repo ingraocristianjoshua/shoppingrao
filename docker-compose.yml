@@ -1,0 +1,63 @@
+services:
+  db-archivio:
+    image: mysql:8.4
+    container_name: shoppingrao-db-archivio
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root_archivio_pass
+      MYSQL_DATABASE: archivio_prodotti_db
+      MYSQL_USER: archivio_user
+      MYSQL_PASSWORD: archivio_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_archivio_data:/var/lib/mysql
+      - ./docker/db-archivio/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_archivio_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  db-carrello:
+    image: mysql:8.4
+    container_name: shoppingrao-db-carrello
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root_carrello_pass
+      MYSQL_DATABASE: carrello_ordini_db
+      MYSQL_USER: carrello_user
+      MYSQL_PASSWORD: carrello_pass
+    ports:
+      - "3308:3306"
+    volumes:
+      - db_carrello_data:/var/lib/mysql
+      - ./docker/db-carrello/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_carrello_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  tomcat-archivio:
+    image: tomcat:10.1-jdk21-temurin
+    container_name: shoppingrao-tomcat-archivio
+    restart: unless-stopped
+    depends_on:
+      db-archivio:
+        condition: service_healthy
+    environment:
+      ARCHIVIO_DB_DRIVER: com.mysql.cj.jdbc.Driver
+      ARCHIVIO_DB_URL: jdbc:mysql://db-archivio:3306/archivio_prodotti_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Europe/Rome
+      ARCHIVIO_DB_USER: archivio_user
+      ARCHIVIO_DB_PASSWORD: archivio_pass
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./archivio-prodotti-service/target/archivio-prodotti.war:/usr/local/tomcat/webapps/archivio-prodotti.war:ro
+
+volumes:
+  db_archivio_data:
+  db_carrello_data:
