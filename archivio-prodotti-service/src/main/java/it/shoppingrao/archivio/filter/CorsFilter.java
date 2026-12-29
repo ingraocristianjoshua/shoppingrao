@@ -14,6 +14,7 @@ import java.io.IOException;
 /**
  * Abilita CORS sulle API pubbliche XML affinché il front-end (servito su porta 8080)
  * possa interrogare direttamente il servizio archivio prodotti (porta 8081).
+ * Senza questi header il browser bloccherebbe le richieste AJAX cross-origin.
  */
 @WebFilter("/api/*")
 public class CorsFilter implements Filter {
@@ -28,6 +29,7 @@ public class CorsFilter implements Filter {
         response.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
         response.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, X-Requested-With");
 
+        // Gestisce le richieste preflight OPTIONS restituendo 204 No Content
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             response.setStatus(HttpServletResponse.SC_NO_CONTENT);
             return;

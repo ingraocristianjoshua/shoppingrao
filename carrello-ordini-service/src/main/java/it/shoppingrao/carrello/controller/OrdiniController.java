@@ -16,6 +16,7 @@ import java.util.List;
 
 /**
  * Controller REST per checkout e consultazione dello storico ordini in formato XML.
+ * I dettagli degli ordini passati seguono una struttura XML analoga a quella del carrello.
  */
 @RestController
 @RequestMapping(value = "/api/ordini", produces = MediaType.APPLICATION_XML_VALUE)
@@ -29,6 +30,7 @@ public class OrdiniController {
         this.xmlSerializerService = xmlSerializerService;
     }
 
+    /** POST /api/ordini/checkout -> crea un nuovo Ordine su DB, svuota il carrello e ritorna HTTP 201 Created. */
     @PostMapping("/checkout")
     public ResponseEntity<String> checkout() {
         Ordine ordine = ordineService.eseguiCheckout();
@@ -37,6 +39,7 @@ public class OrdiniController {
                 .body(xmlSerializerService.serializeOrdineConfermato(ordine));
     }
 
+    /** GET /api/ordini -> elenca tutti gli ordini precedenti in XML (dal più recente). */
     @GetMapping
     public ResponseEntity<String> getStoricoOrdini() {
         List<Ordine> ordini = ordineService.getStoricoOrdini();
@@ -45,6 +48,7 @@ public class OrdiniController {
                 .body(xmlSerializerService.serializeOrdini(ordini));
     }
 
+    /** GET /api/ordini/{idOrdine} -> dettaglio XML completo di un singolo ordine. */
     @GetMapping("/{idOrdine}")
     public ResponseEntity<String> getDettaglioOrdine(@PathVariable Long idOrdine) {
         Ordine ordine = ordineService.getDettaglioOrdine(idOrdine);

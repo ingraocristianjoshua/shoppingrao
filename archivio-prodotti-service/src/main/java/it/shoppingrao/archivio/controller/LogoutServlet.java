@@ -25,6 +25,8 @@ public class LogoutServlet extends HttpServlet {
     }
 
     private void eseguiLogout(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        // getSession(false): recupera la sessione solo se esiste già, poi la invalida
+        // distruggendo tutti gli attributi memorizzati (incluso 'loggedIn')
         HttpSession session = req.getSession(false);
         if (session != null) {
             session.invalidate();

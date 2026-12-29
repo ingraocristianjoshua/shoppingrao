@@ -18,6 +18,9 @@ import java.util.List;
  * API Pubbliche XML (senza autenticazione):
  * - GET /api/prodotti?categoria=elettronica[&limit=5] -> elenco casuale XML
  * - GET /api/prodotti/{id}                            -> dettaglio singolo prodotto XML
+ *
+ * Il pattern "/api/prodotti/*" cattura sia la radice (pathInfo null o "/")
+ * sia i percorsi con ID (es. pathInfo = "/3").
  */
 @WebServlet("/api/prodotti/*")
 public class ProdottoApiServlet extends HttpServlet {
@@ -31,16 +34,20 @@ public class ProdottoApiServlet extends HttpServlet {
 
         String pathInfo = req.getPathInfo();
         try {
+            // Distingue tra lista casuale per categoria e dettaglio singolo per ID
             if (pathInfo == null || "/".equals(pathInfo)) {
                 gestisciElencoCasuale(req, resp);
             } else {
                 gestisciSingoloProdotto(pathInfo, resp);
             }
         } catch (ValidationException e) {
+            // Errori sui parametri di input -> HTTP 400 Bad Request in XML
             inviaErroreXml(resp, HttpServletResponse.SC_BAD_REQUEST, "BAD_REQUEST", e.getMessage());
         } catch (NotFoundException e) {
+            // Risorsa inesistente -> HTTP 404 Not Found in XML
             inviaErroreXml(resp, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", e.getMessage());
         } catch (SQLException e) {
+            // Errori DB -> HTTP 500 Internal Server Error senza esporre stack trace
             inviaErroreXml(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "DB_ERROR",
                     "Errore di accesso al database prodotti.");
         }

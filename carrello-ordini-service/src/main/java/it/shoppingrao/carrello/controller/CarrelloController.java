@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * Controller REST per la gestione persistente del carrello.
- * Produce risposte XML conformi al formato del Primo Rilascio.
+ * Produce risposte XML conformi al formato del Primo Rilascio (carrello.xsd).
+ * Usa constructor injection (best practice Spring) per Service e Serializer.
  */
 @RestController
 @RequestMapping(value = "/api/carrello", produces = MediaType.APPLICATION_XML_VALUE)
@@ -32,6 +33,7 @@ public class CarrelloController {
         this.xmlSerializerService = xmlSerializerService;
     }
 
+    /** GET /api/carrello -> legge gli articoli del carrello dal DB in formato XML. */
     @GetMapping
     public ResponseEntity<String> getCarrello() {
         List<CarrelloElemento> elementi = carrelloService.getElementiCarrello();
@@ -40,6 +42,7 @@ public class CarrelloController {
                 .body(xmlSerializerService.serializeCarrello(elementi));
     }
 
+    /** POST /api/carrello -> aggiunge un prodotto (recuperando i dati dal Servizio 2 via API XML). */
     @PostMapping
     public ResponseEntity<String> aggiungiProdotto(
             @RequestParam Long idProdotto,
@@ -50,6 +53,7 @@ public class CarrelloController {
                 .body(xmlSerializerService.serializeCarrello(aggiornati));
     }
 
+    /** PUT /api/carrello/{idProdotto}?quantita=N -> aggiorna la quantità sul DB e ritorna il carrello XML. */
     @PutMapping("/{idProdotto}")
     public ResponseEntity<String> aggiornaQuantita(
             @PathVariable Long idProdotto,
@@ -60,6 +64,7 @@ public class CarrelloController {
                 .body(xmlSerializerService.serializeCarrello(aggiornati));
     }
 
+    /** DELETE /api/carrello/{idProdotto} -> rimuove l'articolo dal DB e ritorna il carrello XML aggiornato. */
     @DeleteMapping("/{idProdotto}")
     public ResponseEntity<String> rimuoviProdotto(@PathVariable Long idProdotto) {
         List<CarrelloElemento> aggiornati = carrelloService.rimuoviProdotto(idProdotto);
