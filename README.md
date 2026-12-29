@@ -67,15 +67,4 @@ Oppure apri entrambi i progetti in **IntelliJ IDEA** (rilevamento automatico Mav
 * **API Pubblica Prodotti Casuali (XML):** `GET http://localhost:8081/archivio-prodotti/api/prodotti?categoria=elettronica`
 * **API Pubblica Singolo Prodotto (XML):** `GET http://localhost:8081/archivio-prodotti/api/prodotti/1`
 * **Area Amministrazione (protetta da sessione `loggedIn`):** `http://localhost:8081/archivio-prodotti/admin/login`
-  * Credenziali configurate in [`config.properties`](archivio-prodotti-service/src/main/resources/config.properties):
-    * **Username:** `admin`
-    * **Password:** `wsda2026`
-
----
-
-## 📦 Modalità di Consegna (Sezione 4.3)
-Condividere tramite OneDrive a `marco.lacascia@unipa.it` **esclusivamente le cartelle `src/main`** di entrambi i progetti:
-1. `archivio-prodotti-service/src/main`
-2. `carrello-ordini-service/src/main`
-
-**NON condividere le intere cartelle dei progetti.**
+  * Credenziali configurate in [`config.properties`](archivio-prodotti-service/src/main/resources/config.properties).
