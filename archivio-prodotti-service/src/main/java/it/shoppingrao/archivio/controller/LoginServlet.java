@@ -1,6 +1,7 @@
 package it.shoppingrao.archivio.controller;
 
 import it.shoppingrao.archivio.config.AppConfig;
+import it.shoppingrao.archivio.filter.CsrfTokenManager;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -45,6 +46,7 @@ public class LoginServlet extends HttpServlet {
             req.changeSessionId();
             session.setAttribute("loggedIn", Boolean.TRUE);
             session.setAttribute("adminUsername", expectedUser);
+            CsrfTokenManager.rotateToken(session);
             // Redirect (PRG) verso la dashboard admin per evitare il reinvio del form al refresh
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti");
             return;

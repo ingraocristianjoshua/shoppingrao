@@ -56,24 +56,8 @@ $(document).ready(function () {
     var $btn = $(this);
 
     $btn.prop('disabled', true);
-    $.ajax({
-      type: 'POST',
-      url: CARRELLO_API_URL,
-      data: { idProdotto: idProdotto, quantita: 1 },
-      dataType: 'xml',
-      success: function (xmlDoc) {
-        var totale = 0;
-        $(xmlDoc).find('elemento').each(function () {
-          totale += parseInt($(this).find('quantita').text(), 10) || 0;
-        });
-        $('#badge-carrello').text(totale);
-        $btn.prop('disabled', false);
-        mostraToast('"' + nome + '" aggiunto al carrello!', 'success');
-      },
-      error: function (xhr) {
-        $btn.prop('disabled', false);
-        mostraToast(estraiMessaggioErroreXml(xhr, 'Impossibile aggiungere il prodotto al carrello.'), 'error');
-      }
+    aggiungiArticoloAlCarrello(idProdotto, nome, function () {
+      $btn.prop('disabled', false);
     });
   });
 });
@@ -104,7 +88,7 @@ function caricaStoricoOrdini() {
         var dataIso = $ord.children('dataOrdine').text().trim();
         var stato = $ord.children('stato').text().trim();
         var totale = parseFloat($ord.children('totaleComplessivo').text().trim()) || 0;
-        var numArticoli = $ord.children('elementi').children('elemento').length;
+        var numArticoli = parseInt($ord.children('numeroArticoli').text().trim(), 10) || 0;
 
         var cardHtml =
           '<article class="order-card" data-id-ordine="' + escapeHtml(idOrdine) + '">' +

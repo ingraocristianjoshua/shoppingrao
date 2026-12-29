@@ -65,6 +65,54 @@ function mostraToast(messaggio, tipo) {
 }
 
 /**
+ * Calcola il numero totale di articoli da una risposta XML <carrello>.
+ */
+function calcolaTotaleArticoliXml(xmlDoc) {
+  var totale = 0;
+  $(xmlDoc).find('elemento').each(function () {
+    totale += parseInt($(this).find('quantita').text(), 10) || 0;
+  });
+  return totale;
+}
+
+/**
+ * Restituisce la classe CSS del badge di disponibilità prodotto.
+ */
+function getClasseBadgeDisponibilita(disponibilita) {
+  var dispLower = String(disponibilita || '').toLowerCase();
+  if (dispLower.indexOf('esaurimento') !== -1) {
+    return 'badge-esaurimento';
+  }
+  if (dispLower.indexOf('non') !== -1) {
+    return 'badge-nondisponibile';
+  }
+  return 'badge-disponibile';
+}
+
+/**
+ * Aggiunge un articolo al carrello via API REST XML del Servizio 1,
+ * aggiorna il badge nell'header e notifica l'esito tramite toast.
+ */
+function aggiungiArticoloAlCarrello(idProdotto, nome, onComplete) {
+  $.ajax({
+    type: 'POST',
+    url: CARRELLO_API_URL,
+    data: { idProdotto: idProdotto, quantita: 1 },
+    dataType: 'xml',
+    success: function (xmlDoc) {
+      $('#badge-carrello').text(calcolaTotaleArticoliXml(xmlDoc));
+      mostraToast('"' + nome + '" aggiunto al carrello!', 'success');
+      if (typeof onComplete === 'function') onComplete(true);
+    },
+    error: function (xhr) {
+      var msg = estraiMessaggioErroreXml(xhr, 'Impossibile aggiungere il prodotto al carrello.');
+      mostraToast(msg, 'error');
+      if (typeof onComplete === 'function') onComplete(false);
+    }
+  });
+}
+
+/**
  * Sincronizza il contatore articoli del carrello nell'header leggendo XML da /api/carrello
  */
 function aggiornaBadgeCarrelloDaServer() {
@@ -74,12 +122,7 @@ function aggiornaBadgeCarrelloDaServer() {
     dataType: 'xml',
     cache: false,
     success: function (xmlDoc) {
-      var totale = 0;
-      $(xmlDoc).find('elemento').each(function () {
-        var q = parseInt($(this).find('quantita').text(), 10) || 0;
-        totale += q;
-      });
-      $('#badge-carrello').text(totale);
+      $('#badge-carrello').text(calcolaTotaleArticoliXml(xmlDoc));
     },
     error: function () {
       $('#badge-carrello').text('0');

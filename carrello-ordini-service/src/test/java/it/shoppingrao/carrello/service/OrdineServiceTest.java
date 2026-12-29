@@ -1,5 +1,7 @@
 package it.shoppingrao.carrello.service;
 
+import it.shoppingrao.carrello.dto.OrdineDettaglioDto;
+import it.shoppingrao.carrello.dto.OrdineRiepilogoDto;
 import it.shoppingrao.carrello.exception.RichiestaNonValidaException;
 import it.shoppingrao.carrello.model.CarrelloElemento;
 import it.shoppingrao.carrello.model.Ordine;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -56,6 +59,9 @@ class OrdineServiceTest {
                         o.setId(77L);
                         yield o;
                     }
+                    case "findRiepiloghiByUtenteId" -> List.of(
+                            new OrdineRiepilogoDto(1L, LocalDateTime.now(), "SPEDITO", new BigDecimal("50.00"), 2)
+                    );
                     default -> throw new UnsupportedOperationException(method.getName());
                 }
         );
@@ -94,13 +100,20 @@ class OrdineServiceTest {
         carrello.add(item1);
         carrello.add(item2);
 
-        Ordine salvato = ordineService.eseguiCheckout();
+        OrdineDettaglioDto salvato = ordineService.eseguiCheckout();
 
-        assertEquals(77L, salvato.getId());
-        assertEquals(new BigDecimal("35.00"), salvato.getTotaleComplessivo());
-        assertEquals(2, salvato.getElementi().size());
+        assertEquals(77L, salvato.idOrdine());
+        assertEquals(new BigDecimal("35.00"), salvato.totaleComplessivo());
+        assertEquals(2, salvato.elementi().size());
         assertTrue(carrelloSvuotato.get());
         assertTrue(carrello.isEmpty());
+    }
+
+    @Test
+    void getStoricoOrdini_restituisceRiepiloghiSnelli() {
+        List<OrdineRiepilogoDto> list = ordineService.getStoricoOrdini();
+        assertEquals(1, list.size());
+        assertEquals(2L, list.get(0).numeroArticoli());
     }
 
     @Test

@@ -25,7 +25,7 @@
       <div class="alert alert-success">Prodotto caricato correttamente nel database.</div>
     </c:if>
     <c:if test="${param.msg == 'updated'}">
-      <div class="alert alert-success">Prodotto aggiornato correttamente (MVC).</div>
+      <div class="alert alert-success">Prodotto aggiornato correttamente.</div>
     </c:if>
     <c:if test="${param.msg == 'deleted'}">
       <div class="alert alert-success">Prodotto eliminato dal database.</div>
@@ -44,7 +44,7 @@
       <div class="toolbar">
         <div>
           <h1>Catalogo Prodotti</h1>
-          <p class="subtitle" style="margin-bottom: 0;">Carica, modifica (MVC) o cancella i prodotti serviti via XML al front-end.</p>
+          <p class="subtitle" style="margin-bottom: 0;">Carica, modifica o cancella i prodotti serviti via XML al front-end.</p>
         </div>
 
         <div class="filter-form">
@@ -96,6 +96,7 @@
                   <div class="actions-cell">
                     <a class="btn btn-secondary" href="${pageContext.request.contextPath}/admin/prodotti/modifica?id=${p.id}">Modifica</a>
                     <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/elimina" class="js-delete-form">
+                      <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
                       <input type="hidden" name="id" value="${p.id}">
                       <button type="button" class="btn btn-danger js-open-delete-modal"
                               data-nome="<c:out value='${p.nome}' />">Elimina</button>
@@ -138,6 +139,7 @@
 
       function closeModal() {
         modal.classList.remove('active');
+        document.body.classList.remove('modal-open');
         pendingForm = null;
       }
 
@@ -147,6 +149,7 @@
           var nome = btn.getAttribute('data-nome') || 'questo prodotto';
           textEl.textContent = 'Vuoi eliminare definitivamente "' + nome + '" dal database?';
           modal.classList.add('active');
+          document.body.classList.add('modal-open');
         });
       });
 

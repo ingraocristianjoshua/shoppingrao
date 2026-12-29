@@ -1,6 +1,7 @@
 package it.shoppingrao.carrello.controller;
 
-import it.shoppingrao.carrello.model.Ordine;
+import it.shoppingrao.carrello.dto.OrdineDettaglioDto;
+import it.shoppingrao.carrello.dto.OrdineRiepilogoDto;
 import it.shoppingrao.carrello.service.OrdineService;
 import it.shoppingrao.carrello.xml.XmlSerializerService;
 import org.springframework.http.HttpStatus;
@@ -33,7 +34,7 @@ public class OrdiniController {
     /** POST /api/ordini/checkout -> crea un nuovo Ordine su DB, svuota il carrello e ritorna HTTP 201 Created. */
     @PostMapping("/checkout")
     public ResponseEntity<String> checkout() {
-        Ordine ordine = ordineService.eseguiCheckout();
+        OrdineDettaglioDto ordine = ordineService.eseguiCheckout();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeOrdineConfermato(ordine));
@@ -42,7 +43,7 @@ public class OrdiniController {
     /** GET /api/ordini -> elenca tutti gli ordini precedenti in XML (dal più recente). */
     @GetMapping
     public ResponseEntity<String> getStoricoOrdini() {
-        List<Ordine> ordini = ordineService.getStoricoOrdini();
+        List<OrdineRiepilogoDto> ordini = ordineService.getStoricoOrdini();
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeOrdini(ordini));
@@ -51,7 +52,7 @@ public class OrdiniController {
     /** GET /api/ordini/{idOrdine} -> dettaglio XML completo di un singolo ordine. */
     @GetMapping("/{idOrdine}")
     public ResponseEntity<String> getDettaglioOrdine(@PathVariable Long idOrdine) {
-        Ordine ordine = ordineService.getDettaglioOrdine(idOrdine);
+        OrdineDettaglioDto ordine = ordineService.getDettaglioOrdine(idOrdine);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeOrdineDettaglio(ordine));

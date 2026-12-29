@@ -40,6 +40,7 @@ function apriModaleRimozione(item) {
   idRimozioneInAttesa = item.idProdotto;
   $('#modal-rimozione-testo').text('Vuoi rimuovere "' + item.nome + '" dal carrello?');
   var $modal = $('#modale-conferma-rimozione');
+  $('body').addClass('modal-open');
   $modal.css('display', 'flex');
   setTimeout(function () {
     $modal.addClass('active');
@@ -50,6 +51,7 @@ function chiudiModaleRimozione() {
   idRimozioneInAttesa = null;
   var $modal = $('#modale-conferma-rimozione');
   $modal.removeClass('active');
+  $('body').removeClass('modal-open');
   setTimeout(function () {
     if (!$modal.hasClass('active')) {
       $modal.css('display', 'none');
@@ -59,7 +61,7 @@ function chiudiModaleRimozione() {
 
 function caricaCarrelloDalServer() {
   $('#corpo-tabella-carrello').html(
-    '<tr><td colspan="5" class="message-box"><p>Caricamento del carrello dal server...</p></td></tr>'
+    '<tr><td colspan="5" class="message-box"><div class="loading-spinner" aria-hidden="true"></div><p>Caricamento del carrello dal server...</p></td></tr>'
   );
 
   $.ajax({
@@ -117,7 +119,7 @@ function renderizzaCarrello() {
 
     var rigaHtml =
       '<tr id="riga-carrello-' + escapeHtml(item.idProdotto) + '">' +
-      '  <td>' +
+      '  <td data-label="Prodotto">' +
       '    <div class="cart-product-cell">' +
       '      <img src="' + escapeHtml(item.immagine) + '" alt="' + escapeHtml(item.nome) + '" class="cart-item-img">' +
       '      <div>' +
@@ -126,11 +128,11 @@ function renderizzaCarrello() {
       '      </div>' +
       '    </div>' +
       '  </td>' +
-      '  <td>' +
+      '  <td data-label="Prezzo Unitario">' +
       '    <span class="cart-unit-price">' + item.prezzoUnitario.toFixed(2) + ' €</span>' +
       '  </td>' +
-      '  <td>' +
-      '    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">' +
+      '  <td data-label="Quantità">' +
+      '    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">' +
       '      <div class="qty-controller">' +
       '        <button type="button" class="qty-btn" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', -1)" title="Diminuisci quantità">&minus;</button>' +
       '        <input type="number" id="input-qty-' + escapeHtml(item.idProdotto) + '" class="qty-input" value="' + item.quantita + '" min="1" max="99">' +
@@ -141,10 +143,10 @@ function renderizzaCarrello() {
       '      </button>' +
       '    </div>' +
       '  </td>' +
-      '  <td>' +
+      '  <td data-label="Totale Parziale">' +
       '    <span class="cart-subtotal" id="subtotale-' + escapeHtml(item.idProdotto) + '">' + totaleParziale.toFixed(2) + ' €</span>' +
       '  </td>' +
-      '  <td>' +
+      '  <td data-label="Azione">' +
       '    <button type="button" class="btn btn-danger" onclick="rimuoviProdotto(\'' + escapeHtml(item.idProdotto) + '\')" title="Rimuovi prodotto dal carrello">' +
       '      Rimuovi' +
       '    </button>' +

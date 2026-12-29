@@ -1,8 +1,8 @@
 package it.shoppingrao.carrello.xml;
 
-import it.shoppingrao.carrello.model.CarrelloElemento;
-import it.shoppingrao.carrello.model.Ordine;
-import it.shoppingrao.carrello.model.OrdineElemento;
+import it.shoppingrao.carrello.dto.CarrelloElementoDto;
+import it.shoppingrao.carrello.dto.OrdineDettaglioDto;
+import it.shoppingrao.carrello.dto.OrdineRiepilogoDto;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -11,54 +11,72 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Serializzatore XML per carrello, ordini ed errori.
+ * Serializzatore XML per carrello, ordini ed errori basato esclusivamente su DTO immutabili.
  * Mantiene il formato XML del carrello compatibile al 100% con il Primo Rilascio
- * e usa una struttura analoga per i dettagli degli ordini passati.
+ * e utilizza una struttura analoga per i dettagli degli ordini passati.
  */
 @Service
 public class XmlSerializerService {
 
     private static final DateTimeFormatter ISO_DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
-    public String serializeCarrello(List<CarrelloElemento> elementi) {
+    public String serializeCarrello(List<CarrelloElementoDto> elementi) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         sb.append("<carrello>\n");
-        for (CarrelloElemento el : elementi) {
-            appendElementoXml(sb, "  ", el.getIdProdotto(), el.getNome(),
-                    el.getPrezzoUnitario(), el.getQuantita(), el.getImmagine());
+        for (CarrelloElementoDto el : elementi) {
+            appendElementoXml(sb, "  ", el);
         }
         sb.append("</carrello>");
         return sb.toString();
     }
 
-    public String serializeOrdini(List<Ordine> ordini) {
+    /**
+     * Serializza l'elenco storico ordini in formato snello (senza righe dettaglio).
+     */
+    public String serializeOrdini(List<OrdineRiepilogoDto> ordini) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         sb.append("<ordini>\n");
-        for (Ordine ordine : ordini) {
-            appendOrdineXml(sb, ordine, "  ");
+        for (OrdineRiepilogoDto ordine : ordini) {
+            sb.append("  <ordine>\n");
+            sb.append("    <idOrdine>").append(ordine.idOrdine()).append("</idOrdine>\n");
+            sb.append("    <dataOrdine>").append(ordine.dataOrdine().format(ISO_DATE_FMT)).append("</dataOrdine>\n");
+            sb.append("    <stato>").append(escapeXml(ordine.stato())).append("</stato>\n");
+            sb.append("    <totaleComplessivo>").append(formatDecimal(ordine.totaleComplessivo())).append("</totaleComplessivo>\n");
+            sb.append("    <numeroArticoli>").append(ordine.numeroArticoli()).append("</numeroArticoli>\n");
+            sb.append("  </ordine>\n");
         }
         sb.append("</ordini>");
         return sb.toString();
     }
 
-    public String serializeOrdineDettaglio(Ordine ordine) {
+    public String serializeOrdineDettaglio(OrdineDettaglioDto ordine) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        appendOrdineXml(sb, ordine, "");
+        sb.append("<ordine>\n");
+        sb.append("  <idOrdine>").append(ordine.idOrdine()).append("</idOrdine>\n");
+        sb.append("  <dataOrdine>").append(ordine.dataOrdine().format(ISO_DATE_FMT)).append("</dataOrdine>\n");
+        sb.append("  <stato>").append(escapeXml(ordine.stato())).append("</stato>\n");
+        sb.append("  <totaleComplessivo>").append(formatDecimal(ordine.totaleComplessivo())).append("</totaleComplessivo>\n");
+        sb.append("  <elementi>\n");
+        for (CarrelloElementoDto el : ordine.elementi()) {
+            appendElementoXml(sb, "    ", el);
+        }
+        sb.append("  </elementi>\n");
+        sb.append("</ordine>\n");
         return sb.toString();
     }
 
-    public String serializeOrdineConfermato(Ordine ordine) {
+    public String serializeOrdineConfermato(OrdineDettaglioDto ordine) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         sb.append("<ordineConfermato>\n");
-        sb.append("  <idOrdine>").append(ordine.getId()).append("</idOrdine>\n");
-        sb.append("  <dataOrdine>").append(ordine.getDataOrdine().format(ISO_DATE_FMT)).append("</dataOrdine>\n");
-        sb.append("  <stato>").append(escapeXml(ordine.getStato())).append("</stato>\n");
-        sb.append("  <totaleComplessivo>").append(formatDecimal(ordine.getTotaleComplessivo())).append("</totaleComplessivo>\n");
-        sb.append("  <numeroArticoli>").append(ordine.getElementi().size()).append("</numeroArticoli>\n");
+        sb.append("  <idOrdine>").append(ordine.idOrdine()).append("</idOrdine>\n");
+        sb.append("  <dataOrdine>").append(ordine.dataOrdine().format(ISO_DATE_FMT)).append("</dataOrdine>\n");
+        sb.append("  <stato>").append(escapeXml(ordine.stato())).append("</stato>\n");
+        sb.append("  <totaleComplessivo>").append(formatDecimal(ordine.totaleComplessivo())).append("</totaleComplessivo>\n");
+        sb.append("  <numeroArticoli>").append(ordine.elementi().size()).append("</numeroArticoli>\n");
         sb.append("</ordineConfermato>");
         return sb.toString();
     }
@@ -73,29 +91,13 @@ public class XmlSerializerService {
         return sb.toString();
     }
 
-    private void appendOrdineXml(StringBuilder sb, Ordine ordine, String indent) {
-        sb.append(indent).append("<ordine>\n");
-        sb.append(indent).append("  <idOrdine>").append(ordine.getId()).append("</idOrdine>\n");
-        sb.append(indent).append("  <dataOrdine>").append(ordine.getDataOrdine().format(ISO_DATE_FMT)).append("</dataOrdine>\n");
-        sb.append(indent).append("  <stato>").append(escapeXml(ordine.getStato())).append("</stato>\n");
-        sb.append(indent).append("  <totaleComplessivo>").append(formatDecimal(ordine.getTotaleComplessivo())).append("</totaleComplessivo>\n");
-        sb.append(indent).append("  <elementi>\n");
-        for (OrdineElemento el : ordine.getElementi()) {
-            appendElementoXml(sb, indent + "    ", el.getIdProdotto(), el.getNome(),
-                    el.getPrezzoUnitario(), el.getQuantita(), el.getImmagine());
-        }
-        sb.append(indent).append("  </elementi>\n");
-        sb.append(indent).append("</ordine>\n");
-    }
-
-    private void appendElementoXml(StringBuilder sb, String indent, Long idProdotto, String nome,
-                                   BigDecimal prezzoUnitario, Integer quantita, String immagine) {
+    private void appendElementoXml(StringBuilder sb, String indent, CarrelloElementoDto el) {
         sb.append(indent).append("<elemento>\n");
-        sb.append(indent).append("  <idProdotto>").append(idProdotto).append("</idProdotto>\n");
-        sb.append(indent).append("  <nome>").append(escapeXml(nome)).append("</nome>\n");
-        sb.append(indent).append("  <prezzoUnitario>").append(formatDecimal(prezzoUnitario)).append("</prezzoUnitario>\n");
-        sb.append(indent).append("  <quantita>").append(quantita).append("</quantita>\n");
-        sb.append(indent).append("  <immagine>").append(escapeXml(immagine)).append("</immagine>\n");
+        sb.append(indent).append("  <idProdotto>").append(el.idProdotto()).append("</idProdotto>\n");
+        sb.append(indent).append("  <nome>").append(escapeXml(el.nome())).append("</nome>\n");
+        sb.append(indent).append("  <prezzoUnitario>").append(formatDecimal(el.prezzoUnitario())).append("</prezzoUnitario>\n");
+        sb.append(indent).append("  <quantita>").append(el.quantita()).append("</quantita>\n");
+        sb.append(indent).append("  <immagine>").append(escapeXml(el.immagine())).append("</immagine>\n");
         sb.append(indent).append("</elemento>\n");
     }
 

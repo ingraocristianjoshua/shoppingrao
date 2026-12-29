@@ -1,5 +1,6 @@
 package it.shoppingrao.archivio.controller;
 
+import it.shoppingrao.archivio.config.AppContextListener;
 import it.shoppingrao.archivio.model.Prodotto;
 import it.shoppingrao.archivio.service.NotFoundException;
 import it.shoppingrao.archivio.service.ProdottoService;
@@ -12,6 +13,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controller MVC dedicato alla modifica dei prodotti (Sezione 3 della specifica).
@@ -21,7 +24,13 @@ import java.sql.SQLException;
 @WebServlet("/admin/prodotti/modifica")
 public class ModificaProdottoServlet extends HttpServlet {
 
-    private final ProdottoService prodottoService = new ProdottoService();
+    private static final Logger LOGGER = Logger.getLogger(ModificaProdottoServlet.class.getName());
+    private ProdottoService prodottoService;
+
+    @Override
+    public void init() throws ServletException {
+        this.prodottoService = AppContextListener.getProdottoService(getServletContext());
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -42,7 +51,8 @@ public class ModificaProdottoServlet extends HttpServlet {
         } catch (NotFoundException e) {
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti?err=not_found");
         } catch (SQLException e) {
-            req.setAttribute("errore", "Errore database nel caricamento del prodotto: " + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Errore DB nel caricamento prodotto per modifica ID=" + idRaw, e);
+            req.setAttribute("errore", AdminRequestHelper.messaggioErroreDatabase(e));
             req.getRequestDispatcher("/WEB-INF/views/admin/modifica-prodotto.jsp").forward(req, resp);
         }
     }
@@ -80,8 +90,9 @@ public class ModificaProdottoServlet extends HttpServlet {
         } catch (NotFoundException e) {
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti?err=not_found");
         } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Errore DB durante aggiornamento prodotto ID=" + id, e);
             AdminRequestHelper.ripopolaProdottoDaRequest(modello, req);
-            req.setAttribute("errore", "Errore durante l'aggiornamento sul database: " + e.getMessage());
+            req.setAttribute("errore", AdminRequestHelper.messaggioErroreDatabase(e));
             req.setAttribute("prodotto", modello);
             req.getRequestDispatcher("/WEB-INF/views/admin/modifica-prodotto.jsp").forward(req, resp);
         }

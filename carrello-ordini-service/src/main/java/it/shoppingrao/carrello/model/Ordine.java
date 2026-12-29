@@ -37,7 +37,7 @@ public class Ordine {
     private LocalDateTime dataOrdine = LocalDateTime.now();
 
     @Column(nullable = false, length = 40)
-    private String stato = "CONFERMATO";
+    private String stato = StatoOrdine.CONFERMATO.name();
 
     @Column(name = "totale_complessivo", nullable = false, precision = 10, scale = 2)
     private BigDecimal totaleComplessivo;

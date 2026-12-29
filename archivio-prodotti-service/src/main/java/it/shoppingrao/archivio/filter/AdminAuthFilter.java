@@ -39,7 +39,16 @@ public class AdminAuthFilter implements Filter {
             return;
         }
 
-        // Utente autenticato: prosegue verso la Servlet/JSP richiesta
+        // Utente autenticato: garantisce presenza del token CSRF in sessione
+        CsrfTokenManager.ensureToken(session);
+
+        // Per tutte le richieste POST protette (creazione, modifica, eliminazione) valida il token CSRF
+        if ("POST".equalsIgnoreCase(request.getMethod()) && !CsrfTokenManager.isValid(request, session)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Token di sicurezza CSRF mancante o non valido.");
+            return;
+        }
+
+        // Utente autenticato e richiesta valida: prosegue verso la Servlet/JSP richiesta
         chain.doFilter(req, res);
     }
 }

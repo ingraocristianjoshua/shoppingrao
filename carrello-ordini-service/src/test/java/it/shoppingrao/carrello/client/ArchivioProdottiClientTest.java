@@ -2,6 +2,7 @@ package it.shoppingrao.carrello.client;
 
 import it.shoppingrao.carrello.exception.RichiestaNonValidaException;
 import it.shoppingrao.carrello.exception.RisorsaNonTrovataException;
+import it.shoppingrao.carrello.exception.ServizioEsternoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -78,6 +79,32 @@ class ArchivioProdottiClientTest {
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
         assertThrows(RisorsaNonTrovataException.class, () -> client.getProdottoById(999L));
+        mockServer.verify();
+    }
+
+    @Test
+    void getProdottoById_xmlPrivoDiCampiObbligatori_lanciaServizioEsterno() {
+        String xmlIncompleto = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><prodotto><id>1</id></prodotto>";
+        mockServer.expect(requestTo("http://localhost:8081/archivio-prodotti/api/prodotti/1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(xmlIncompleto, MediaType.APPLICATION_XML));
+
+        assertThrows(ServizioEsternoException.class, () -> client.getProdottoById(1L));
+        mockServer.verify();
+    }
+
+    @Test
+    void getProdottoById_xmlConDoctype_bloccatoPerSicurezzaXxe() {
+        String xmlMalevolo = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE foo [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
+                <prodotto><id>1</id><nome>&xxe;</nome><prezzo>10.00</prezzo></prodotto>
+                """;
+        mockServer.expect(requestTo("http://localhost:8081/archivio-prodotti/api/prodotti/1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(xmlMalevolo, MediaType.APPLICATION_XML));
+
+        assertThrows(ServizioEsternoException.class, () -> client.getProdottoById(1L));
         mockServer.verify();
     }
 }

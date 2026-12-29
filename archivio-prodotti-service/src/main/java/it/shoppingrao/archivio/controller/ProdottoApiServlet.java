@@ -1,10 +1,12 @@
 package it.shoppingrao.archivio.controller;
 
+import it.shoppingrao.archivio.config.AppContextListener;
 import it.shoppingrao.archivio.model.Prodotto;
 import it.shoppingrao.archivio.service.NotFoundException;
 import it.shoppingrao.archivio.service.ProdottoService;
 import it.shoppingrao.archivio.service.ValidationException;
 import it.shoppingrao.archivio.util.XmlResponseBuilder;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,6 +15,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * API Pubbliche XML (senza autenticazione):
@@ -25,7 +29,13 @@ import java.util.List;
 @WebServlet("/api/prodotti/*")
 public class ProdottoApiServlet extends HttpServlet {
 
-    private final ProdottoService prodottoService = new ProdottoService();
+    private static final Logger LOGGER = Logger.getLogger(ProdottoApiServlet.class.getName());
+    private ProdottoService prodottoService;
+
+    @Override
+    public void init() throws ServletException {
+        this.prodottoService = AppContextListener.getProdottoService(getServletContext());
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -47,7 +57,8 @@ public class ProdottoApiServlet extends HttpServlet {
             // Risorsa inesistente -> HTTP 404 Not Found in XML
             inviaErroreXml(resp, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", e.getMessage());
         } catch (SQLException e) {
-            // Errori DB -> HTTP 500 Internal Server Error senza esporre stack trace
+            // Log completo lato server senza esporre dettagli SQL al client
+            LOGGER.log(Level.SEVERE, "Errore DB durante gestione API prodotti", e);
             inviaErroreXml(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "DB_ERROR",
                     "Errore di accesso al database prodotti.");
         }

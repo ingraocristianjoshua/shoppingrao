@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Modifica Prodotto - Admin MVC</title>
+  <title>Modifica Prodotto - Admin</title>
   <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css">
 </head>
 <body>
@@ -20,13 +20,14 @@
   <main class="container">
     <div class="card">
       <h1>Modifica Prodotto #<c:out value="${prodotto.id}" /></h1>
-      <p class="subtitle">Aggiorna i dati del prodotto tramite architettura MVC (Controller &rarr; Model &rarr; View).</p>
+      <p class="subtitle">Aggiorna i dati del prodotto.</p>
 
       <c:if test="${not empty errore}">
         <div class="alert alert-error"><c:out value="${errore}" /></div>
       </c:if>
 
       <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/modifica">
+        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
         <input type="hidden" name="id" value="<c:out value='${prodotto.id}' />">
         <jsp:include page="_prodotto-form-fields.jsp" />
         <div class="form-actions">

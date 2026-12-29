@@ -1,6 +1,6 @@
 package it.shoppingrao.carrello.controller;
 
-import it.shoppingrao.carrello.model.CarrelloElemento;
+import it.shoppingrao.carrello.dto.CarrelloElementoDto;
 import it.shoppingrao.carrello.service.CarrelloService;
 import it.shoppingrao.carrello.xml.XmlSerializerService;
 import org.springframework.http.MediaType;
@@ -36,7 +36,7 @@ public class CarrelloController {
     /** GET /api/carrello -> legge gli articoli del carrello dal DB in formato XML. */
     @GetMapping
     public ResponseEntity<String> getCarrello() {
-        List<CarrelloElemento> elementi = carrelloService.getElementiCarrello();
+        List<CarrelloElementoDto> elementi = carrelloService.getElementiCarrello();
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeCarrello(elementi));
@@ -47,7 +47,7 @@ public class CarrelloController {
     public ResponseEntity<String> aggiungiProdotto(
             @RequestParam Long idProdotto,
             @RequestParam(defaultValue = "1") int quantita) {
-        List<CarrelloElemento> aggiornati = carrelloService.aggiungiProdotto(idProdotto, quantita);
+        List<CarrelloElementoDto> aggiornati = carrelloService.aggiungiProdotto(idProdotto, quantita);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeCarrello(aggiornati));
@@ -58,7 +58,7 @@ public class CarrelloController {
     public ResponseEntity<String> aggiornaQuantita(
             @PathVariable Long idProdotto,
             @RequestParam int quantita) {
-        List<CarrelloElemento> aggiornati = carrelloService.aggiornaQuantita(idProdotto, quantita);
+        List<CarrelloElementoDto> aggiornati = carrelloService.aggiornaQuantita(idProdotto, quantita);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeCarrello(aggiornati));
@@ -67,7 +67,7 @@ public class CarrelloController {
     /** DELETE /api/carrello/{idProdotto} -> rimuove l'articolo dal DB e ritorna il carrello XML aggiornato. */
     @DeleteMapping("/{idProdotto}")
     public ResponseEntity<String> rimuoviProdotto(@PathVariable Long idProdotto) {
-        List<CarrelloElemento> aggiornati = carrelloService.rimuoviProdotto(idProdotto);
+        List<CarrelloElementoDto> aggiornati = carrelloService.rimuoviProdotto(idProdotto);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeCarrello(aggiornati));

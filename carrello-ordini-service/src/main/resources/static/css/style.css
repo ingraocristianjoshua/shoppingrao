@@ -293,8 +293,12 @@ input, select {
   margin-bottom: 0.85rem;
 }
 
+body.modal-open {
+  overflow: hidden;
+}
+
 .hero-headline {
-  font-size: 2.35rem;
+  font-size: clamp(1.65rem, 4.5vw, 2.35rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   color: var(--text-primary);
@@ -406,7 +410,7 @@ input, select {
 
 .search-input-wrapper .input-control {
   width: 100%;
-  padding: 0.65rem 1rem 0.65rem 2.5rem;
+  padding: 0.65rem 2.4rem 0.65rem 2.5rem;
   background-color: #ffffff;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
@@ -414,6 +418,43 @@ input, select {
   font-weight: 400;
   box-shadow: var(--shadow-subtle);
   transition: all var(--transition-fast);
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 0.6rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background-color: rgba(0, 0, 0, 0.06);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.search-clear-btn:hover {
+  background-color: rgba(0, 0, 0, 0.14);
+  color: var(--text-primary);
+}
+
+/* Spinner leggero per stati di caricamento */
+.loading-spinner {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 0.75rem auto;
+  border: 3px solid rgba(0, 113, 227, 0.18);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: shoppingraoSpin 0.75s linear infinite;
+}
+
+@keyframes shoppingraoSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .search-input-wrapper .input-control:focus {
@@ -939,8 +980,10 @@ input, select {
    -------------------------------------------------------------------------- */
 .cart-page-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem 1rem;
   margin: 2.25rem auto 1.5rem auto;
 }
 
@@ -1068,9 +1111,9 @@ input, select {
 .qty-btn {
   background-color: transparent;
   color: var(--text-primary);
-  width: 30px;
-  height: 30px;
-  font-size: 1rem;
+  width: 36px;
+  height: 36px;
+  font-size: 1.05rem;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1084,8 +1127,8 @@ input, select {
 }
 
 .qty-input {
-  width: 44px;
-  height: 30px;
+  width: 46px;
+  height: 36px;
   text-align: center;
   border: none;
   font-weight: 600;
@@ -1215,6 +1258,10 @@ input, select {
     grid-template-columns: 1fr;
   }
 
+  .cart-summary-card {
+    position: static;
+  }
+
   .modal-body {
     display: flex;
     flex-direction: column;
@@ -1240,14 +1287,139 @@ select:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .header-inner {
-    height: auto;
-    padding: 0.85rem 0;
+  .container {
+    padding: 0 1rem;
   }
 
-  .cart-table th:nth-child(2),
-  .cart-table td:nth-child(2) {
+  .header-inner {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0.65rem 0.75rem;
+    padding: 0.75rem 0;
+  }
+
+  .header-nav {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .orders-link-btn,
+  .cart-link-btn,
+  .back-link {
+    padding: 0.42rem 0.78rem;
+    font-size: 0.8rem;
+  }
+
+  .status-bar {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .hero-banner {
+    padding: 1.75rem 0 0.75rem 0;
+  }
+
+  .hero-subhead {
+    font-size: 0.95rem;
+  }
+
+  .controls-panel {
+    padding: 1rem;
+    margin: 1rem auto 1.5rem auto;
+  }
+
+  /* Tabella carrello trasformata in card verticali su smartphone */
+  .cart-table thead {
     display: none;
+  }
+
+  .cart-table,
+  .cart-table tbody,
+  .cart-table tr,
+  .cart-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .cart-table tr {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .cart-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .cart-table td {
+    padding: 0.45rem 0;
+    border-bottom: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .cart-table td::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .cart-table td:first-child {
+    display: block;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .cart-table td:first-child::before {
+    display: none;
+  }
+
+  .cart-table td:last-child {
+    padding-top: 0.65rem;
+    justify-content: flex-end;
+  }
+
+  .cart-table td:last-child::before {
+    display: none;
+  }
+
+  .btn-update-qty {
+    margin-left: 0;
+  }
+
+  .order-card-header {
+    padding: 1rem;
+  }
+
+  .order-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .order-details-body {
+    padding: 1rem;
+  }
+
+  .order-item-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .order-item-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .modal-backdrop {
+    padding: 0.75rem;
   }
 
   .modal-dialog {
@@ -1270,6 +1442,31 @@ select:focus-visible {
 
   .modal-price {
     font-size: 1.45rem;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+    padding: 0.9rem 1rem;
+  }
+
+  .modal-footer .btn {
+    flex: 1 1 140px;
+  }
+
+  .toast-container {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

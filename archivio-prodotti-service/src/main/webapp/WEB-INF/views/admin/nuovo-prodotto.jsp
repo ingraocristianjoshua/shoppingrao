@@ -27,6 +27,7 @@
       </c:if>
 
       <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/nuovo">
+        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
         <jsp:include page="_prodotto-form-fields.jsp" />
         <div class="form-actions">
           <a href="${pageContext.request.contextPath}/admin/prodotti" class="btn btn-secondary">Annulla</a>

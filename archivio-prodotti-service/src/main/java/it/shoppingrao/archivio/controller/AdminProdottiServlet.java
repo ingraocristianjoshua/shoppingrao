@@ -1,5 +1,6 @@
 package it.shoppingrao.archivio.controller;
 
+import it.shoppingrao.archivio.config.AppContextListener;
 import it.shoppingrao.archivio.model.Prodotto;
 import it.shoppingrao.archivio.service.NotFoundException;
 import it.shoppingrao.archivio.service.ProdottoService;
@@ -13,6 +14,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controller amministrazione per elencare, inserire ed eliminare prodotti.
@@ -20,7 +23,13 @@ import java.util.List;
 @WebServlet(urlPatterns = {"/admin/prodotti", "/admin/prodotti/nuovo", "/admin/prodotti/elimina"})
 public class AdminProdottiServlet extends HttpServlet {
 
-    private final ProdottoService prodottoService = new ProdottoService();
+    private static final Logger LOGGER = Logger.getLogger(AdminProdottiServlet.class.getName());
+    private ProdottoService prodottoService;
+
+    @Override
+    public void init() throws ServletException {
+        this.prodottoService = AppContextListener.getProdottoService(getServletContext());
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -47,7 +56,8 @@ public class AdminProdottiServlet extends HttpServlet {
             req.setAttribute("categoriaSelezionata", categoria != null ? categoria.trim().toLowerCase() : "");
             req.getRequestDispatcher("/WEB-INF/views/admin/prodotti.jsp").forward(req, resp);
         } catch (SQLException e) {
-            req.setAttribute("errore", "Errore di connessione al database: " + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Errore DB nel caricamento elenco prodotti admin", e);
+            req.setAttribute("errore", AdminRequestHelper.messaggioErroreDatabase(e));
             req.getRequestDispatcher("/WEB-INF/views/admin/prodotti.jsp").forward(req, resp);
         }
     }
@@ -83,8 +93,9 @@ public class AdminProdottiServlet extends HttpServlet {
             req.setAttribute("prodotto", bozza);
             req.getRequestDispatcher("/WEB-INF/views/admin/nuovo-prodotto.jsp").forward(req, resp);
         } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Errore DB durante creazione prodotto", e);
             AdminRequestHelper.ripopolaProdottoDaRequest(bozza, req);
-            req.setAttribute("errore", "Errore durante il salvataggio su DB: " + e.getMessage());
+            req.setAttribute("errore", AdminRequestHelper.messaggioErroreDatabase(e));
             req.setAttribute("prodotto", bozza);
             req.getRequestDispatcher("/WEB-INF/views/admin/nuovo-prodotto.jsp").forward(req, resp);
         }
@@ -102,6 +113,7 @@ public class AdminProdottiServlet extends HttpServlet {
         } catch (NotFoundException e) {
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti?err=not_found");
         } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Errore DB durante eliminazione prodotto ID=" + idParam, e);
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti?err=db_error");
         }
     }

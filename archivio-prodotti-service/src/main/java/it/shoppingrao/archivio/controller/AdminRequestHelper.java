@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 
 /**
  * Utility condivisa tra i controller Admin per verificare la sessione e mappare i parametri del form.
@@ -71,6 +72,13 @@ final class AdminRequestHelper {
                 p.setQuantitaStock(null);
             }
         }
+    }
+
+    static String messaggioErroreDatabase(SQLException e) {
+        if (e.getErrorCode() == 1062 || "23000".equals(e.getSQLState())) {
+            return "Valore duplicato (es. SKU già assegnato a un altro prodotto).";
+        }
+        return "Errore temporaneo durante l'operazione sul database. Riprova più tardi.";
     }
 
     private static void popolaCampiBase(Prodotto p, HttpServletRequest req) {

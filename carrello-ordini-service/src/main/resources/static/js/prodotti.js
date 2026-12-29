@@ -28,8 +28,15 @@ function inizializzaEventi() {
     caricaProdottiCategoria(urlXml);
   });
 
-  // Ricerca in tempo reale
+  // Ricerca in tempo reale e pulsante svuotamento rapido
   $('#campo-ricerca').on('input', function () {
+    $('#btn-svuota-ricerca').toggle($(this).val().length > 0);
+    applicaFiltriEOrdinamento();
+  });
+
+  $('#btn-svuota-ricerca').on('click', function () {
+    $('#campo-ricerca').val('').focus();
+    $(this).hide();
     applicaFiltriEOrdinamento();
   });
 
@@ -88,10 +95,12 @@ function determinaFileXml(categoriaVal) {
  */
 function caricaProdottiCategoria(urlApiXml) {
   $('#campo-ricerca').val('');
+  $('#btn-svuota-ricerca').hide();
   erroreCaricamentoCatalogo = false;
 
   $('#griglia-prodotti').html(
     '<div class="message-box" style="grid-column: 1 / -1;">' +
+    '  <div class="loading-spinner" aria-hidden="true"></div>' +
     '  <p>Caricamento prodotti casuali dal servizio Archivio Prodotti in corso...</p>' +
     '</div>'
   );
@@ -212,14 +221,7 @@ function visualizzaProdotti(prodotti) {
 }
 
 function creaCardProdotto(p) {
-  var badgeClass = 'badge-disponibile';
-  var dispLower = p.disponibilita.toLowerCase();
-  if (dispLower.indexOf('esaurimento') !== -1) {
-    badgeClass = 'badge-esaurimento';
-  } else if (dispLower.indexOf('non') !== -1) {
-    badgeClass = 'badge-nondisponibile';
-  }
-
+  var badgeClass = getClasseBadgeDisponibilita(p.disponibilita);
   var prezzoFormattato = p.prezzo.toFixed(2) + ' €';
 
   return (
@@ -265,14 +267,7 @@ function apriModaleDettagli(idProdotto) {
   var $badge = $('#modal-disponibilita');
   $badge.text(prodotto.disponibilita);
   $badge.removeClass('badge-disponibile badge-esaurimento badge-nondisponibile');
-  var dispLower = prodotto.disponibilita.toLowerCase();
-  if (dispLower.indexOf('esaurimento') !== -1) {
-    $badge.addClass('badge-esaurimento');
-  } else if (dispLower.indexOf('non') !== -1) {
-    $badge.addClass('badge-nondisponibile');
-  } else {
-    $badge.addClass('badge-disponibile');
-  }
+  $badge.addClass(getClasseBadgeDisponibilita(prodotto.disponibilita));
 
   $('#modal-btn-add')
     .off('click')
@@ -281,6 +276,7 @@ function apriModaleDettagli(idProdotto) {
     });
 
   var $modal = $('#modale-dettagli');
+  $('body').addClass('modal-open');
   $modal.css('display', 'flex');
   setTimeout(function () {
     $modal.addClass('active');
@@ -290,6 +286,7 @@ function apriModaleDettagli(idProdotto) {
 function chiudiModaleDettagli() {
   var $modal = $('#modale-dettagli');
   $modal.removeClass('active');
+  $('body').removeClass('modal-open');
   setTimeout(function () {
     if (!$modal.hasClass('active')) {
       $modal.css('display', 'none');
@@ -301,22 +298,5 @@ function chiudiModaleDettagli() {
  * Aggiunge realmente il prodotto al carrello sul database tramite API del Servizio 1.
  */
 function aggiungiAlCarrello(id, nome) {
-  $.ajax({
-    type: 'POST',
-    url: CARRELLO_API_URL,
-    data: { idProdotto: id, quantita: 1 },
-    dataType: 'xml',
-    success: function (xmlDoc) {
-      var totale = 0;
-      $(xmlDoc).find('elemento').each(function () {
-        totale += parseInt($(this).find('quantita').text(), 10) || 0;
-      });
-      $('#badge-carrello').text(totale);
-      mostraToast('"' + nome + '" aggiunto al carrello!', 'success');
-    },
-    error: function (xhr) {
-      var msg = estraiMessaggioErroreXml(xhr, 'Impossibile aggiungere il prodotto al carrello.');
-      mostraToast(msg, 'error');
-    }
-  });
+  aggiungiArticoloAlCarrello(id, nome);
 }

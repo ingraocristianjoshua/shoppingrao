@@ -1,7 +1,8 @@
 package it.shoppingrao.carrello.service;
 
-import it.shoppingrao.carrello.client.ArchivioProdottiClient;
+import it.shoppingrao.carrello.client.CatalogoProdottiPort;
 import it.shoppingrao.carrello.client.ProdottoEsternoDto;
+import it.shoppingrao.carrello.dto.CarrelloElementoDto;
 import it.shoppingrao.carrello.exception.RichiestaNonValidaException;
 import it.shoppingrao.carrello.exception.RisorsaNonTrovataException;
 import it.shoppingrao.carrello.model.CarrelloElemento;
@@ -14,28 +15,31 @@ import java.util.List;
 
 /**
  * Strato Service per la gestione persistente del carrello tramite Spring Data JPA.
- * Recupera i dati aggiornati dei prodotti comunicando esclusivamente via API XML
- * con il Servizio 2 (archivio-prodotti-service).
+ * Dipende dall'astrazione CatalogoProdottiPort per interrogare il Servizio 2 via API XML.
  */
 @Service
 public class CarrelloService {
 
+    public static final int MIN_QUANTITA = 1;
+    public static final int MAX_QUANTITA = 99;
+    private static final String STATO_NON_DISPONIBILE = "non disponibile";
+
     private final CarrelloElementoRepository carrelloRepository;
     private final UtenteService utenteService;
-    private final ArchivioProdottiClient archivioClient;
+    private final CatalogoProdottiPort catalogoProdottiPort;
 
     public CarrelloService(CarrelloElementoRepository carrelloRepository,
                            UtenteService utenteService,
-                           ArchivioProdottiClient archivioClient) {
+                           CatalogoProdottiPort catalogoProdottiPort) {
         this.carrelloRepository = carrelloRepository;
         this.utenteService = utenteService;
-        this.archivioClient = archivioClient;
+        this.catalogoProdottiPort = catalogoProdottiPort;
     }
 
     @Transactional(readOnly = true)
-    public List<CarrelloElemento> getElementiCarrello() {
+    public List<CarrelloElementoDto> getElementiCarrello() {
         Utente utente = utenteService.getUtenteCorrente();
-        return carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId());
+        return toDtoList(carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId()));
     }
 
     /**
@@ -43,17 +47,12 @@ public class CarrelloService {
      * Verifica disponibilità e prezzo autorevole interrogando il Servizio 2.
      */
     @Transactional
-    public List<CarrelloElemento> aggiungiProdotto(Long idProdotto, int quantita) {
-        if (idProdotto == null || idProdotto <= 0) {
-            throw new RichiestaNonValidaException("ID prodotto non valido.");
-        }
-        if (quantita < 1 || quantita > 99) {
-            throw new RichiestaNonValidaException("La quantità deve essere compresa tra 1 e 99.");
-        }
+    public List<CarrelloElementoDto> aggiungiProdotto(Long idProdotto, int quantita) {
+        validaIdProdotto(idProdotto);
+        validaQuantita(quantita);
 
-        // Recupera i dati autorevoli del prodotto tramite API HTTP dal Servizio 2
-        ProdottoEsternoDto prodotto = archivioClient.getProdottoById(idProdotto);
-        if ("non disponibile".equalsIgnoreCase(prodotto.disponibilita())) {
+        ProdottoEsternoDto prodotto = catalogoProdottiPort.getProdottoById(idProdotto);
+        if (STATO_NON_DISPONIBILE.equalsIgnoreCase(prodotto.disponibilita())) {
             throw new RichiestaNonValidaException("Il prodotto '" + prodotto.nome() + "' non è attualmente disponibile.");
         }
 
@@ -69,9 +68,9 @@ public class CarrelloService {
             elemento.setQuantita(quantita);
         } else {
             int nuovaQta = elemento.getQuantita() + quantita;
-            if (nuovaQta > 99) {
+            if (nuovaQta > MAX_QUANTITA) {
                 throw new RichiestaNonValidaException(
-                        "Quantità massima raggiunta (99) per il prodotto '" + prodotto.nome() + "'.");
+                        "Quantità massima raggiunta (" + MAX_QUANTITA + ") per il prodotto '" + prodotto.nome() + "'.");
             }
             elemento.setQuantita(nuovaQta);
         }
@@ -81,17 +80,13 @@ public class CarrelloService {
         elemento.setImmagine(prodotto.immagine());
         carrelloRepository.save(elemento);
 
-        return carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId());
+        return toDtoList(carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId()));
     }
 
     @Transactional
-    public List<CarrelloElemento> aggiornaQuantita(Long idProdotto, int nuovaQuantita) {
-        if (idProdotto == null || idProdotto <= 0) {
-            throw new RichiestaNonValidaException("ID prodotto non valido.");
-        }
-        if (nuovaQuantita < 1 || nuovaQuantita > 99) {
-            throw new RichiestaNonValidaException("La quantità deve essere compresa tra 1 e 99.");
-        }
+    public List<CarrelloElementoDto> aggiornaQuantita(Long idProdotto, int nuovaQuantita) {
+        validaIdProdotto(idProdotto);
+        validaQuantita(nuovaQuantita);
 
         Utente utente = utenteService.getUtenteCorrente();
         CarrelloElemento elemento = carrelloRepository
@@ -102,14 +97,12 @@ public class CarrelloService {
         elemento.setQuantita(nuovaQuantita);
         carrelloRepository.save(elemento);
 
-        return carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId());
+        return toDtoList(carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId()));
     }
 
     @Transactional
-    public List<CarrelloElemento> rimuoviProdotto(Long idProdotto) {
-        if (idProdotto == null || idProdotto <= 0) {
-            throw new RichiestaNonValidaException("ID prodotto non valido.");
-        }
+    public List<CarrelloElementoDto> rimuoviProdotto(Long idProdotto) {
+        validaIdProdotto(idProdotto);
 
         Utente utente = utenteService.getUtenteCorrente();
         CarrelloElemento elemento = carrelloRepository
@@ -120,6 +113,31 @@ public class CarrelloService {
         carrelloRepository.delete(elemento);
         carrelloRepository.flush();
 
-        return carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId());
+        return toDtoList(carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId()));
+    }
+
+    private void validaIdProdotto(Long idProdotto) {
+        if (idProdotto == null || idProdotto <= 0) {
+            throw new RichiestaNonValidaException("ID prodotto non valido.");
+        }
+    }
+
+    private void validaQuantita(int quantita) {
+        if (quantita < MIN_QUANTITA || quantita > MAX_QUANTITA) {
+            throw new RichiestaNonValidaException(
+                    "La quantità deve essere compresa tra " + MIN_QUANTITA + " e " + MAX_QUANTITA + ".");
+        }
+    }
+
+    private List<CarrelloElementoDto> toDtoList(List<CarrelloElemento> elementi) {
+        return elementi.stream()
+                .map(el -> new CarrelloElementoDto(
+                        el.getIdProdotto(),
+                        el.getNome(),
+                        el.getPrezzoUnitario(),
+                        el.getQuantita(),
+                        el.getImmagine()
+                ))
+                .toList();
     }
 }

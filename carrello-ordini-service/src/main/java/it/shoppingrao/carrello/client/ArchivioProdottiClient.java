@@ -22,7 +22,7 @@ import java.math.BigDecimal;
  * Non accede mai direttamente al database dell'altro servizio.
  */
 @Component
-public class ArchivioProdottiClient {
+public class ArchivioProdottiClient implements CatalogoProdottiPort {
 
     private final RestTemplate restTemplate;
 
@@ -34,6 +34,7 @@ public class ArchivioProdottiClient {
      * Esegue una chiamata HTTP GET verso /api/prodotti/{id} del Servizio 2 (porta 8081)
      * e converte la risposta XML in un DTO. Traduce gli errori HTTP/rete in eccezioni di dominio.
      */
+    @Override
     public ProdottoEsternoDto getProdottoById(long idProdotto) {
         try {
             ResponseEntity<String> response = restTemplate.getForEntity("/api/prodotti/{id}", String.class, idProdotto);
@@ -55,18 +56,36 @@ public class ArchivioProdottiClient {
     private ProdottoEsternoDto parseProdottoXml(String xml) {
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            // Disabilita DOCTYPE per prevenire vulnerabilità XXE (XML External Entity)
+            // Hardening XML completo contro XXE e inclusione di entità esterne
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+
             Document doc = factory.newDocumentBuilder().parse(new InputSource(new StringReader(xml)));
             Element root = doc.getDocumentElement();
 
-            Long id = Long.parseLong(getTagText(root, "id"));
+            String idRaw = getTagText(root, "id");
             String nome = getTagText(root, "nome");
-            BigDecimal prezzo = new BigDecimal(getTagText(root, "prezzo"));
+            String prezzoRaw = getTagText(root, "prezzo");
+            if (idRaw.isBlank() || nome.isBlank() || prezzoRaw.isBlank()) {
+                throw new ServizioEsternoException("Risposta XML dell'archivio prodotti priva di campi obbligatori.");
+            }
+
+            long id = Long.parseLong(idRaw);
+            BigDecimal prezzo = new BigDecimal(prezzoRaw);
+            if (id <= 0 || prezzo.compareTo(BigDecimal.ZERO) < 0) {
+                throw new ServizioEsternoException("Risposta XML dell'archivio prodotti con valori non validi.");
+            }
+
             String immagine = getTagText(root, "immagine");
             String disponibilita = getTagText(root, "disponibilita");
 
             return new ProdottoEsternoDto(id, nome, prezzo, immagine, disponibilita);
+        } catch (ServizioEsternoException e) {
+            throw e;
         } catch (Exception e) {
             throw new ServizioEsternoException("Errore durante il parsing della risposta XML dell'archivio prodotti.", e);
         }

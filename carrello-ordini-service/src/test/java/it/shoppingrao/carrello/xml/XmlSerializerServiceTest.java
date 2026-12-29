@@ -1,14 +1,15 @@
 package it.shoppingrao.carrello.xml;
 
-import it.shoppingrao.carrello.model.CarrelloElemento;
-import it.shoppingrao.carrello.model.Ordine;
-import it.shoppingrao.carrello.model.OrdineElemento;
+import it.shoppingrao.carrello.dto.CarrelloElementoDto;
+import it.shoppingrao.carrello.dto.OrdineDettaglioDto;
+import it.shoppingrao.carrello.dto.OrdineRiepilogoDto;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class XmlSerializerServiceTest {
@@ -17,12 +18,8 @@ class XmlSerializerServiceTest {
 
     @Test
     void serializeCarrello_produceFormatoCompatibilePrimoRilascio() {
-        CarrelloElemento el = new CarrelloElemento();
-        el.setIdProdotto(1L);
-        el.setNome("iPhone & Mac <Test>");
-        el.setPrezzoUnitario(new BigDecimal("1489.00"));
-        el.setQuantita(2);
-        el.setImmagine("immagini/smartphone.png");
+        CarrelloElementoDto el = new CarrelloElementoDto(
+                1L, "iPhone & Mac <Test>", new BigDecimal("1489.00"), 2, "immagini/smartphone.png");
 
         String xml = serializer.serializeCarrello(List.of(el));
 
@@ -35,20 +32,29 @@ class XmlSerializerServiceTest {
     }
 
     @Test
-    void serializeOrdineDettaglio_contieneElementiAnaloghiAlCarrello() {
-        Ordine ordine = new Ordine();
-        ordine.setId(42L);
-        ordine.setDataOrdine(LocalDateTime.of(2026, 12, 15, 17, 30, 0));
-        ordine.setStato("CONFERMATO");
-        ordine.setTotaleComplessivo(new BigDecimal("85.00"));
+    void serializeOrdini_produceElencoSnelloSenzaRigheDettaglio() {
+        OrdineRiepilogoDto riepilogo = new OrdineRiepilogoDto(
+                10L, LocalDateTime.of(2026, 12, 20, 14, 0, 0), "SPEDITO", new BigDecimal("120.50"), 3);
 
-        OrdineElemento item = new OrdineElemento();
-        item.setIdProdotto(204L);
-        item.setNome("Champion Hoodie");
-        item.setPrezzoUnitario(new BigDecimal("85.00"));
-        item.setQuantita(1);
-        item.setImmagine("immagini/felpa.png");
-        ordine.aggiungiElemento(item);
+        String xml = serializer.serializeOrdini(List.of(riepilogo));
+
+        assertTrue(xml.contains("<ordini>"));
+        assertTrue(xml.contains("<idOrdine>10</idOrdine>"));
+        assertTrue(xml.contains("<numeroArticoli>3</numeroArticoli>"));
+        assertFalse(xml.contains("<elementi>"));
+    }
+
+    @Test
+    void serializeOrdineDettaglio_contieneElementiAnaloghiAlCarrello() {
+        CarrelloElementoDto item = new CarrelloElementoDto(
+                204L, "Champion Hoodie", new BigDecimal("85.00"), 1, "immagini/felpa.png");
+        OrdineDettaglioDto ordine = new OrdineDettaglioDto(
+                42L,
+                LocalDateTime.of(2026, 12, 15, 17, 30, 0),
+                "CONFERMATO",
+                new BigDecimal("85.00"),
+                List.of(item)
+        );
 
         String xml = serializer.serializeOrdineDettaglio(ordine);
 

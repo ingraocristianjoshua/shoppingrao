@@ -1,7 +1,8 @@
 package it.shoppingrao.carrello.service;
 
-import it.shoppingrao.carrello.client.ArchivioProdottiClient;
+import it.shoppingrao.carrello.client.CatalogoProdottiPort;
 import it.shoppingrao.carrello.client.ProdottoEsternoDto;
+import it.shoppingrao.carrello.dto.CarrelloElementoDto;
 import it.shoppingrao.carrello.exception.RichiestaNonValidaException;
 import it.shoppingrao.carrello.exception.RisorsaNonTrovataException;
 import it.shoppingrao.carrello.model.CarrelloElemento;
@@ -9,7 +10,6 @@ import it.shoppingrao.carrello.model.Utente;
 import it.shoppingrao.carrello.repository.CarrelloElementoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.client.RestTemplate;
 
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
@@ -40,23 +40,21 @@ class CarrelloServiceTest {
         CarrelloElementoRepository repoProxy = (CarrelloElementoRepository) Proxy.newProxyInstance(
                 CarrelloElementoRepository.class.getClassLoader(),
                 new Class<?>[]{CarrelloElementoRepository.class},
-                (proxy, method, args) -> {
-                    return switch (method.getName()) {
-                        case "findByUtenteIdOrderByIdAsc" -> new ArrayList<>(store.values());
-                        case "findByUtenteIdAndIdProdotto" -> Optional.ofNullable(store.get((Long) args[1]));
-                        case "save" -> {
-                            CarrelloElemento el = (CarrelloElemento) args[0];
-                            store.put(el.getIdProdotto(), el);
-                            yield el;
-                        }
-                        case "delete" -> {
-                            CarrelloElemento el = (CarrelloElemento) args[0];
-                            store.remove(el.getIdProdotto());
-                            yield null;
-                        }
-                        case "flush" -> null;
-                        default -> throw new UnsupportedOperationException(method.getName());
-                    };
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "findByUtenteIdOrderByIdAsc" -> new ArrayList<>(store.values());
+                    case "findByUtenteIdAndIdProdotto" -> Optional.ofNullable(store.get((Long) args[1]));
+                    case "save" -> {
+                        CarrelloElemento el = (CarrelloElemento) args[0];
+                        store.put(el.getIdProdotto(), el);
+                        yield el;
+                    }
+                    case "delete" -> {
+                        CarrelloElemento el = (CarrelloElemento) args[0];
+                        store.remove(el.getIdProdotto());
+                        yield null;
+                    }
+                    case "flush" -> null;
+                    default -> throw new UnsupportedOperationException(method.getName());
                 }
         );
 
@@ -67,18 +65,16 @@ class CarrelloServiceTest {
             }
         };
 
-        ArchivioProdottiClient archivioClientStub = new ArchivioProdottiClient(new RestTemplate()) {
-            @Override
-            public ProdottoEsternoDto getProdottoById(long idProdotto) {
-                ProdottoEsternoDto dto = catalogo.get(idProdotto);
-                if (dto == null) {
-                    throw new RisorsaNonTrovataException("Non trovato");
-                }
-                return dto;
+        // Grazie a CatalogoProdottiPort basta una lambda invece di estendere una classe concreta
+        CatalogoProdottiPort catalogoPort = id -> {
+            ProdottoEsternoDto dto = catalogo.get(id);
+            if (dto == null) {
+                throw new RisorsaNonTrovataException("Non trovato");
             }
+            return dto;
         };
 
-        carrelloService = new CarrelloService(repoProxy, utenteServiceStub, archivioClientStub);
+        carrelloService = new CarrelloService(repoProxy, utenteServiceStub, catalogoPort);
     }
 
     @Test
@@ -86,11 +82,11 @@ class CarrelloServiceTest {
         catalogo.put(1L, new ProdottoEsternoDto(
                 1L, "iPhone 16 Pro Max", new BigDecimal("1489.00"), "immagini/smartphone.png", "Disponibile"));
 
-        List<CarrelloElemento> result = carrelloService.aggiungiProdotto(1L, 2);
+        List<CarrelloElementoDto> result = carrelloService.aggiungiProdotto(1L, 2);
 
         assertEquals(1, result.size());
-        assertEquals(2, result.get(0).getQuantita());
-        assertEquals(new BigDecimal("1489.00"), result.get(0).getPrezzoUnitario());
+        assertEquals(2, result.get(0).quantita());
+        assertEquals(new BigDecimal("1489.00"), result.get(0).prezzoUnitario());
     }
 
     @Test

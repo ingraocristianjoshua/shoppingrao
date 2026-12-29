@@ -1,6 +1,8 @@
 package it.shoppingrao.carrello.exception;
 
 import it.shoppingrao.carrello.xml.XmlSerializerService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private final XmlSerializerService xmlSerializerService;
 
     public GlobalExceptionHandler(XmlSerializerService xmlSerializerService) {
@@ -41,11 +44,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ServizioEsternoException.class)
     public ResponseEntity<String> handleExternalService(ServizioEsternoException ex) {
+        log.warn("Errore comunicazione verso Servizio 2 (archivio prodotti): {}", ex.getMessage());
         return buildXmlError(HttpStatus.SERVICE_UNAVAILABLE, "ARCHIVIO_UNAVAILABLE", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleGeneric(Exception ex) {
+        log.error("Errore interno non gestito", ex);
         return buildXmlError(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                 "Errore interno durante l'elaborazione della richiesta.");
     }
