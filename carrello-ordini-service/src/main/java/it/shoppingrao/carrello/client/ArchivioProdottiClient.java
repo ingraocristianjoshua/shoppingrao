@@ -1,5 +1,6 @@
 package it.shoppingrao.carrello.client;
 
+import it.shoppingrao.carrello.exception.RichiestaNonValidaException;
 import it.shoppingrao.carrello.exception.RisorsaNonTrovataException;
 import it.shoppingrao.carrello.exception.ServizioEsternoException;
 import org.springframework.http.ResponseEntity;
@@ -44,7 +45,7 @@ public class ArchivioProdottiClient {
         } catch (HttpClientErrorException.NotFound e) {
             throw new RisorsaNonTrovataException("Prodotto #" + idProdotto + " non trovato nell'archivio prodotti.");
         } catch (HttpClientErrorException.BadRequest e) {
-            throw new RisorsaNonTrovataException("ID prodotto #" + idProdotto + " non valido per l'archivio prodotti.");
+            throw new RichiestaNonValidaException("ID prodotto #" + idProdotto + " non valido per l'archivio prodotti.");
         } catch (RestClientException e) {
             throw new ServizioEsternoException(
                     "Servizio Archivio Prodotti temporaneamente non raggiungibile. Riprova tra poco.", e);

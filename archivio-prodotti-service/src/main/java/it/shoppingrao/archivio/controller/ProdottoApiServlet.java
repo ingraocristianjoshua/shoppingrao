@@ -93,7 +93,7 @@ public class ProdottoApiServlet extends HttpServlet {
             throw new ValidationException("ID prodotto non valido: '" + rawId + "'.");
         }
 
-        Prodotto prodotto = prodottoService.getProdottoById(id);
+        Prodotto prodotto = prodottoService.getProdottoPubblicoById(id);
         String xml = XmlResponseBuilder.buildSingoloProdottoXml(prodotto);
         resp.setStatus(HttpServletResponse.SC_OK);
         resp.getWriter().write(xml);

@@ -68,7 +68,11 @@ public class CarrelloService {
             elemento.setIdProdotto(prodotto.id());
             elemento.setQuantita(quantita);
         } else {
-            int nuovaQta = Math.min(99, elemento.getQuantita() + quantita);
+            int nuovaQta = elemento.getQuantita() + quantita;
+            if (nuovaQta > 99) {
+                throw new RichiestaNonValidaException(
+                        "Quantità massima raggiunta (99) per il prodotto '" + prodotto.nome() + "'.");
+            }
             elemento.setQuantita(nuovaQta);
         }
 

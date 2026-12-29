@@ -95,10 +95,10 @@
                 <td>
                   <div class="actions-cell">
                     <a class="btn btn-secondary" href="${pageContext.request.contextPath}/admin/prodotti/modifica?id=${p.id}">Modifica</a>
-                    <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/elimina"
-                          onsubmit="return confirm('Confermi la cancellazione di questo prodotto?');">
+                    <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/elimina" class="js-delete-form">
                       <input type="hidden" name="id" value="${p.id}">
-                      <button type="submit" class="btn btn-danger">Elimina</button>
+                      <button type="button" class="btn btn-danger js-open-delete-modal"
+                              data-nome="<c:out value='${p.nome}' />">Elimina</button>
                     </form>
                   </div>
                 </td>
@@ -116,5 +116,53 @@
       </div>
     </div>
   </main>
+
+  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-dialog">
+      <h2 id="delete-modal-title">Conferma eliminazione</h2>
+      <p id="delete-modal-text">Vuoi eliminare definitivamente questo prodotto dal database?</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="delete-modal-cancel">Annulla</button>
+        <button type="button" class="btn btn-danger" id="delete-modal-confirm">Elimina</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var modal = document.getElementById('delete-modal');
+      var textEl = document.getElementById('delete-modal-text');
+      var cancelBtn = document.getElementById('delete-modal-cancel');
+      var confirmBtn = document.getElementById('delete-modal-confirm');
+      var pendingForm = null;
+
+      function closeModal() {
+        modal.classList.remove('active');
+        pendingForm = null;
+      }
+
+      document.querySelectorAll('.js-open-delete-modal').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          pendingForm = btn.closest('form');
+          var nome = btn.getAttribute('data-nome') || 'questo prodotto';
+          textEl.textContent = 'Vuoi eliminare definitivamente "' + nome + '" dal database?';
+          modal.classList.add('active');
+        });
+      });
+
+      cancelBtn.addEventListener('click', closeModal);
+      confirmBtn.addEventListener('click', function () {
+        if (pendingForm) {
+          pendingForm.submit();
+        }
+      });
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+      });
+    })();
+  </script>
 </body>
 </html>

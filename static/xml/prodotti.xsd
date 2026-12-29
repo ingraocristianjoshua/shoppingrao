@@ -23,7 +23,7 @@
   <xs:element name="prodotti">
     <xs:complexType>
       <xs:sequence>
-        <xs:element name="prodotto" type="tipoProdotto" maxOccurs="unbounded" />
+        <xs:element name="prodotto" type="tipoProdotto" minOccurs="0" maxOccurs="unbounded" />
       </xs:sequence>
       <xs:attribute name="categoria" type="xs:string" use="required" />
     </xs:complexType>

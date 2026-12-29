@@ -78,18 +78,12 @@ public class AdminProdottiServlet extends HttpServlet {
             prodottoService.creaProdotto(bozza);
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti?msg=created");
         } catch (ValidationException e) {
-            bozza.setCategoria(req.getParameter("categoria"));
-            bozza.setNome(req.getParameter("nome"));
-            bozza.setDescrizione(req.getParameter("descrizione"));
-            bozza.setMarca(req.getParameter("marca"));
-            bozza.setImmagine(req.getParameter("immagine"));
-            bozza.setDisponibilita(req.getParameter("disponibilita"));
-            bozza.setSku(req.getParameter("sku"));
-            bozza.setNoteInterne(req.getParameter("noteInterne"));
+            AdminRequestHelper.ripopolaProdottoDaRequest(bozza, req);
             req.setAttribute("errore", e.getMessage());
             req.setAttribute("prodotto", bozza);
             req.getRequestDispatcher("/WEB-INF/views/admin/nuovo-prodotto.jsp").forward(req, resp);
         } catch (SQLException e) {
+            AdminRequestHelper.ripopolaProdottoDaRequest(bozza, req);
             req.setAttribute("errore", "Errore durante il salvataggio su DB: " + e.getMessage());
             req.setAttribute("prodotto", bozza);
             req.getRequestDispatcher("/WEB-INF/views/admin/nuovo-prodotto.jsp").forward(req, resp);

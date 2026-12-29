@@ -22,16 +22,7 @@ final class AdminRequestHelper {
 
     static Prodotto parseProdottoDaForm(HttpServletRequest req) {
         Prodotto p = new Prodotto();
-        p.setCategoria(req.getParameter("categoria"));
-        p.setNome(req.getParameter("nome"));
-        p.setDescrizione(req.getParameter("descrizione"));
-        p.setMarca(req.getParameter("marca"));
-        p.setImmagine(req.getParameter("immagine"));
-        p.setDisponibilita(req.getParameter("disponibilita"));
-        p.setSku(req.getParameter("sku"));
-        p.setNoteInterne(req.getParameter("noteInterne"));
-        p.setAttivo("on".equalsIgnoreCase(req.getParameter("attivo"))
-                || "true".equalsIgnoreCase(req.getParameter("attivo")));
+        popolaCampiBase(p, req);
 
         String prezzoRaw = req.getParameter("prezzo");
         if (prezzoRaw == null || prezzoRaw.isBlank()) {
@@ -54,5 +45,44 @@ final class AdminRequestHelper {
             }
         }
         return p;
+    }
+
+    /**
+     * Ripopola tutti i campi del bean Prodotto dalla richiesta HTTP in caso di errore di validazione
+     * o persistenza, preservando anche il flag 'attivo' e gli input numerici validi.
+     */
+    static void ripopolaProdottoDaRequest(Prodotto p, HttpServletRequest req) {
+        popolaCampiBase(p, req);
+
+        String prezzoRaw = req.getParameter("prezzo");
+        if (prezzoRaw != null && !prezzoRaw.isBlank()) {
+            try {
+                p.setPrezzo(new BigDecimal(prezzoRaw.trim().replace(',', '.')));
+            } catch (NumberFormatException ignored) {
+                p.setPrezzo(null);
+            }
+        }
+
+        String stockRaw = req.getParameter("quantitaStock");
+        if (stockRaw != null && !stockRaw.isBlank()) {
+            try {
+                p.setQuantitaStock(Integer.parseInt(stockRaw.trim()));
+            } catch (NumberFormatException ignored) {
+                p.setQuantitaStock(null);
+            }
+        }
+    }
+
+    private static void popolaCampiBase(Prodotto p, HttpServletRequest req) {
+        p.setCategoria(req.getParameter("categoria"));
+        p.setNome(req.getParameter("nome"));
+        p.setDescrizione(req.getParameter("descrizione"));
+        p.setMarca(req.getParameter("marca"));
+        p.setImmagine(req.getParameter("immagine"));
+        p.setDisponibilita(req.getParameter("disponibilita"));
+        p.setSku(req.getParameter("sku"));
+        p.setNoteInterne(req.getParameter("noteInterne"));
+        p.setAttivo("on".equalsIgnoreCase(req.getParameter("attivo"))
+                || "true".equalsIgnoreCase(req.getParameter("attivo")));
     }
 }

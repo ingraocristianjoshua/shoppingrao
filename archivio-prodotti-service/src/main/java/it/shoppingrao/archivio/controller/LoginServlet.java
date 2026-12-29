@@ -40,8 +40,9 @@ public class LoginServlet extends HttpServlet {
         if (username != null && password != null
                 && expectedUser.equals(username.trim())
                 && expectedPass.equals(password)) {
-            // Crea una nuova HttpSession (o recupera quella esistente) e imposta il flag loggedIn
+            // Crea/recupera la HttpSession e ruota l'ID di sessione contro session fixation
             HttpSession session = req.getSession(true);
+            req.changeSessionId();
             session.setAttribute("loggedIn", Boolean.TRUE);
             session.setAttribute("adminUsername", expectedUser);
             // Redirect (PRG) verso la dashboard admin per evitare il reinvio del form al refresh

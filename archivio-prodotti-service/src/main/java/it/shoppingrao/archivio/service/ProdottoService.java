@@ -42,7 +42,7 @@ public class ProdottoService {
     }
 
     /**
-     * Recupera un singolo prodotto per ID (usato anche dal Servizio 1 via API XML).
+     * Recupera un singolo prodotto per ID (uso interno/admin: include anche prodotti disattivi).
      */
     public Prodotto getProdottoById(long id) throws SQLException {
         if (id <= 0) {
@@ -50,6 +50,18 @@ public class ProdottoService {
         }
         return prodottoDao.findById(id)
                 .orElseThrow(() -> new NotFoundException("Prodotto con ID " + id + " non trovato nell'archivio."));
+    }
+
+    /**
+     * Recupera un singolo prodotto attivo per ID per le API pubbliche XML.
+     * I prodotti disattivati dall'amministratore non sono esposti né ordinabili.
+     */
+    public Prodotto getProdottoPubblicoById(long id) throws SQLException {
+        Prodotto prodotto = getProdottoById(id);
+        if (!prodotto.isAttivo()) {
+            throw new NotFoundException("Prodotto con ID " + id + " non disponibile nell'archivio pubblico.");
+        }
+        return prodotto;
     }
 
     public List<Prodotto> getTuttiProdottiAdmin(String categoriaFilter) throws SQLException {

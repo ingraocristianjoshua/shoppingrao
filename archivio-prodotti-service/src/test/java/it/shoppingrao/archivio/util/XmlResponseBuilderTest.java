@@ -35,4 +35,36 @@ class XmlResponseBuilderTest {
         assertFalse(xml.contains("INTERNAL-SKU-01"));
         assertFalse(xml.contains("Nota riservata"));
     }
+
+    @Test
+    void buildProdottiCategoriaXml_listaVuota_produceRadiceValida() {
+        String xml = XmlResponseBuilder.buildProdottiCategoriaXml("libri", List.of());
+
+        assertTrue(xml.contains("<prodotti categoria=\"libri\">"));
+        assertTrue(xml.contains("</prodotti>"));
+        assertFalse(xml.contains("<prodotto>"));
+    }
+
+    @Test
+    void buildSingoloProdottoXml_includeCategoriaMaEscludeCampiInterni() {
+        Prodotto p = new Prodotto();
+        p.setId(5L);
+        p.setCategoria("abbigliamento");
+        p.setNome("Giacca 'Retro'");
+        p.setDescrizione("Impermeabile");
+        p.setPrezzo(new BigDecimal("199.9"));
+        p.setMarca("TNF");
+        p.setImmagine("immagini/giacca.png");
+        p.setDisponibilita("Disponibile");
+        p.setSku("SECRET-SKU");
+        p.setNoteInterne("Nota privata");
+
+        String xml = XmlResponseBuilder.buildSingoloProdottoXml(p);
+
+        assertTrue(xml.contains("<categoria>abbigliamento</categoria>"));
+        assertTrue(xml.contains("<nome>Giacca &apos;Retro&apos;</nome>"));
+        assertTrue(xml.contains("<prezzo>199.90</prezzo>"));
+        assertFalse(xml.contains("SECRET-SKU"));
+        assertFalse(xml.contains("Nota privata"));
+    }
 }

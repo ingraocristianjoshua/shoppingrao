@@ -8,10 +8,54 @@
  */
 
 var elementiCarrello = [];
+var idRimozioneInAttesa = null;
 
 $(document).ready(function () {
+  inizializzaModaleRimozione();
   caricaCarrelloDalServer();
 });
+
+function inizializzaModaleRimozione() {
+  $('#btn-chiudi-modale-rimozione, #btn-annulla-rimozione').on('click', chiudiModaleRimozione);
+  $('#btn-conferma-rimozione').on('click', function () {
+    var id = idRimozioneInAttesa;
+    chiudiModaleRimozione();
+    if (id !== null) {
+      rimuoviProdotto(id);
+    }
+  });
+  $('#modale-conferma-rimozione').on('click', function (e) {
+    if (e.target === this) {
+      chiudiModaleRimozione();
+    }
+  });
+  $(document).on('keydown', function (e) {
+    if ((e.key === 'Escape' || e.keyCode === 27) && $('#modale-conferma-rimozione').hasClass('active')) {
+      chiudiModaleRimozione();
+    }
+  });
+}
+
+function apriModaleRimozione(item) {
+  idRimozioneInAttesa = item.idProdotto;
+  $('#modal-rimozione-testo').text('Vuoi rimuovere "' + item.nome + '" dal carrello?');
+  var $modal = $('#modale-conferma-rimozione');
+  $modal.css('display', 'flex');
+  setTimeout(function () {
+    $modal.addClass('active');
+  }, 10);
+}
+
+function chiudiModaleRimozione() {
+  idRimozioneInAttesa = null;
+  var $modal = $('#modale-conferma-rimozione');
+  $modal.removeClass('active');
+  setTimeout(function () {
+    if (!$modal.hasClass('active')) {
+      $modal.css('display', 'none');
+    }
+  }, 220);
+}
 
 function caricaCarrelloDalServer() {
   $('#corpo-tabella-carrello').html(
@@ -119,9 +163,7 @@ function cambiaQuantitaDelta(idProdotto, delta) {
 
   var nuovaQuantita = item.quantita + delta;
   if (nuovaQuantita < 1) {
-    if (confirm('Vuoi rimuovere "' + item.nome + '" dal carrello?')) {
-      rimuoviProdotto(idProdotto);
-    }
+    apriModaleRimozione(item);
     return;
   }
 
@@ -235,9 +277,7 @@ function eseguiCheckout() {
     dataType: 'xml',
     success: function (xmlDoc) {
       var idOrdine = $(xmlDoc).find('idOrdine').text().trim();
-      var totale = $(xmlDoc).find('totaleComplessivo').text().trim();
-      window.location.href = 'conferma.html?idOrdine=' + encodeURIComponent(idOrdine) +
-                           '&totale=' + encodeURIComponent(totale);
+      window.location.href = 'conferma.html?idOrdine=' + encodeURIComponent(idOrdine);
     },
     error: function (xhr) {
       $btn.prop('disabled', false).text('Procedi al Checkout');

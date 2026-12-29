@@ -11,6 +11,7 @@
  */
 
 var prodottiCorrenti = [];
+var erroreCaricamentoCatalogo = false;
 
 $(document).ready(function () {
   inizializzaEventi();
@@ -87,6 +88,7 @@ function determinaFileXml(categoriaVal) {
  */
 function caricaProdottiCategoria(urlApiXml) {
   $('#campo-ricerca').val('');
+  erroreCaricamentoCatalogo = false;
 
   $('#griglia-prodotti').html(
     '<div class="message-box" style="grid-column: 1 / -1;">' +
@@ -110,6 +112,7 @@ function caricaProdottiCategoria(urlApiXml) {
     },
     error: function (xhr) {
       prodottiCorrenti = [];
+      erroreCaricamentoCatalogo = true;
       $('#contatore-prodotti').text('Errore caricamento categoria');
       var msgErrore = estraiMessaggioErroreXml(
         xhr,
@@ -150,7 +153,13 @@ function estraiDatiDaXml(xmlDoc) {
 }
 
 function applicaFiltriEOrdinamento() {
+  if (erroreCaricamentoCatalogo) {
+    return;
+  }
   if (!prodottiCorrenti || prodottiCorrenti.length === 0) {
+    if ($('#categoria-select').val()) {
+      visualizzaProdotti([]);
+    }
     return;
   }
 

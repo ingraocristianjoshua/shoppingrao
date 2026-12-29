@@ -73,28 +73,17 @@ public class ModificaProdottoServlet extends HttpServlet {
             // Pattern Post-Redirect-Get (PRG): evita la doppia sottomissione del form se l'utente aggiorna la pagina
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti?msg=updated");
         } catch (ValidationException e) {
-            ripopolaCampiTesto(modello, req);
+            AdminRequestHelper.ripopolaProdottoDaRequest(modello, req);
             req.setAttribute("errore", e.getMessage());
             req.setAttribute("prodotto", modello);
             req.getRequestDispatcher("/WEB-INF/views/admin/modifica-prodotto.jsp").forward(req, resp);
         } catch (NotFoundException e) {
             resp.sendRedirect(req.getContextPath() + "/admin/prodotti?err=not_found");
         } catch (SQLException e) {
-            ripopolaCampiTesto(modello, req);
+            AdminRequestHelper.ripopolaProdottoDaRequest(modello, req);
             req.setAttribute("errore", "Errore durante l'aggiornamento sul database: " + e.getMessage());
             req.setAttribute("prodotto", modello);
             req.getRequestDispatcher("/WEB-INF/views/admin/modifica-prodotto.jsp").forward(req, resp);
         }
-    }
-
-    private void ripopolaCampiTesto(Prodotto modello, HttpServletRequest req) {
-        modello.setCategoria(req.getParameter("categoria"));
-        modello.setNome(req.getParameter("nome"));
-        modello.setDescrizione(req.getParameter("descrizione"));
-        modello.setMarca(req.getParameter("marca"));
-        modello.setImmagine(req.getParameter("immagine"));
-        modello.setDisponibilita(req.getParameter("disponibilita"));
-        modello.setSku(req.getParameter("sku"));
-        modello.setNoteInterne(req.getParameter("noteInterne"));
     }
 }
