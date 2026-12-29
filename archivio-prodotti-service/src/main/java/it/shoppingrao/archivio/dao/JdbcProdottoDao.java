@@ -9,6 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -100,15 +101,35 @@ public class JdbcProdottoDao implements ProdottoDao {
 
     @Override
     public boolean update(Prodotto p) throws SQLException {
+        return updateWithVersion(p, null);
+    }
+
+    @Override
+    public boolean updateWithVersion(Prodotto p, LocalDateTime expectedUpdatedAt) throws SQLException {
+        boolean hasVersion = expectedUpdatedAt != null;
         String sql = "UPDATE prodotti SET " +
                      "categoria = ?, nome = ?, descrizione = ?, prezzo = ?, marca = ?, " +
                      "immagine = ?, disponibilita = ?, sku = ?, quantita_stock = ?, " +
                      "attivo = ?, note_interne = ?, data_aggiornamento = CURRENT_TIMESTAMP " +
-                     "WHERE id = ?";
+                     "WHERE id = ?" + (hasVersion ? " AND data_aggiornamento = ?" : "");
         try (Connection conn = DatabaseConnectionManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             bindCommonParams(ps, p);
             ps.setLong(12, p.getId());
+            if (hasVersion) {
+                ps.setTimestamp(13, Timestamp.valueOf(expectedUpdatedAt));
+            }
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    @Override
+    public boolean updateAttivo(long id, boolean attivo) throws SQLException {
+        String sql = "UPDATE prodotti SET attivo = ?, data_aggiornamento = CURRENT_TIMESTAMP WHERE id = ?";
+        try (Connection conn = DatabaseConnectionManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBoolean(1, attivo);
+            ps.setLong(2, id);
             return ps.executeUpdate() > 0;
         }
     }

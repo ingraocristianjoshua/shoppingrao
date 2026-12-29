@@ -55,9 +55,9 @@ public final class AppConfig {
         String val = getProperty("api.random.limit", "ARCHIVIO_API_RANDOM_LIMIT");
         try {
             int parsed = Integer.parseInt(val);
-            return parsed > 0 ? parsed : 5;
+            return parsed > 0 ? parsed : 15;
         } catch (NumberFormatException e) {
-            return 5;
+            return 15;
         }
     }
 

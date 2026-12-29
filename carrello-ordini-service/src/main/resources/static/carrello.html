@@ -6,7 +6,7 @@
   <title>shoppingrao.it - Carrello</title>
   <link rel="icon" type="image/png" href="immagini/logo.png">
   <!-- Foglio di stile CSS esterno -->
-  <link rel="stylesheet" href="css/style.css?v=9.3">
+  <link rel="stylesheet" href="css/style.css?v=9.5">
 </head>
 <body>
 
@@ -52,10 +52,11 @@
     <!-- Intestazione sezione Carrello con Titolo "Carrello" (Requisito esplicito Sezione 4) -->
     <div class="cart-page-header">
       <div class="cart-title-wrapper">
-        <h2 style="font-size: 2rem; font-weight: 700; letter-spacing: -0.03em;">Carrello</h2>
+        <h2 class="page-title">Carrello</h2>
         <p id="contatore-elementi-carrello">Caricamento articoli dal server...</p>
       </div>
-      <div>
+      <div class="page-actions">
+        <button type="button" class="btn btn-danger" id="btn-svuota-carrello" onclick="chiediSvuotaCarrello()" style="display: none;">Svuota carrello</button>
         <a href="index.html" class="btn btn-secondary">Continua gli acquisti</a>
       </div>
     </div>
@@ -171,7 +172,7 @@
        ====================================================================== -->
   <script src="js/jquery.min.js"></script>
   <script src="js/common.js?v=9.2"></script>
-  <script src="js/carrello.js?v=9.3"></script>
+  <script src="js/carrello.js?v=9.4"></script>
 
 </body>
 </html>

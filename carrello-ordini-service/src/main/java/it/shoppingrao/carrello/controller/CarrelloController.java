@@ -72,4 +72,13 @@ public class CarrelloController {
                 .contentType(MediaType.APPLICATION_XML)
                 .body(xmlSerializerService.serializeCarrello(aggiornati));
     }
+
+    /** DELETE /api/carrello -> svuota completamente il carrello dell'utente corrente. */
+    @DeleteMapping
+    public ResponseEntity<String> svuotaCarrello() {
+        List<CarrelloElementoDto> vuoti = carrelloService.svuotaCarrello();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_XML)
+                .body(xmlSerializerService.serializeCarrello(vuoti));
+    }
 }

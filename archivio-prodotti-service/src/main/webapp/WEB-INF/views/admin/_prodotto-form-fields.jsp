@@ -1,6 +1,10 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<div class="form-grid">
+<section class="form-section" aria-labelledby="product-details-title">
+  <div class="form-section-heading">
+    <h2 id="product-details-title">Dati del prodotto</h2>
+    <p>Informazioni visibili nel catalogo e nelle API pubbliche.</p>
+  </div>
   <div class="form-group">
     <label for="categoria">Categoria *</label>
     <select id="categoria" name="categoria" required>
@@ -41,10 +45,79 @@
 
   <div class="form-group full">
     <label for="immagine">Percorso Immagine *</label>
-    <input type="text" id="immagine" name="immagine" required placeholder="immagini/smartphone.png"
+    <input type="text" id="immagine" name="immagine" required list="immagini-suggerite"
+           placeholder="immagini/smartphone.png"
            value="<c:out value='${prodotto.immagine}' />">
+    <datalist id="immagini-suggerite">
+      <option value="immagini/smartphone.png"></option>
+      <option value="immagini/cuffie.png"></option>
+      <option value="immagini/smartwatch.png"></option>
+      <option value="immagini/laptop.png"></option>
+      <option value="immagini/tablet.png"></option>
+      <option value="immagini/speaker.png"></option>
+      <option value="immagini/libro_cleancode.png"></option>
+      <option value="immagini/libro_signoreanelli.png"></option>
+      <option value="immagini/libro_1984.png"></option>
+      <option value="immagini/libro_designpatterns.png"></option>
+      <option value="immagini/libro_sapiens.png"></option>
+      <option value="immagini/libro_piccoloprincipe.png"></option>
+      <option value="immagini/giacca.png"></option>
+      <option value="immagini/tshirt.png"></option>
+      <option value="immagini/jeans.png"></option>
+      <option value="immagini/felpa.png"></option>
+      <option value="immagini/sneakers.png"></option>
+      <option value="immagini/camicia.png"></option>
+    </datalist>
+    <span style="font-size: 0.78rem; color: var(--text-secondary);">
+      Sono ammessi file locali in <code>immagini/</code> (.png, .jpg, .jpeg, .webp) oppure URL <code>https://</code>.
+    </span>
+    <div class="img-preview-box" id="img-preview-box" style="display: none;">
+      <img id="img-preview" alt="Anteprima immagine">
+      <span id="img-preview-status">Anteprima</span>
+    </div>
   </div>
 
+  <script>
+    (function () {
+      var input = document.getElementById('immagine');
+      var box = document.getElementById('img-preview-box');
+      var img = document.getElementById('img-preview');
+      var status = document.getElementById('img-preview-status');
+      var stockInput = document.getElementById('quantitaStock');
+      var dispSelect = document.getElementById('disponibilita');
+
+      function updatePreview() {
+        var val = (input.value || '').trim();
+        if (val.indexOf('https://') === 0) {
+          img.src = val;
+          box.style.display = 'flex';
+          status.textContent = 'Anteprima URL esterno';
+        } else {
+          box.style.display = 'none';
+        }
+      }
+
+      if (input) {
+        input.addEventListener('input', updatePreview);
+        updatePreview();
+      }
+      if (stockInput && dispSelect) {
+        stockInput.addEventListener('input', function () {
+          if (String(stockInput.value).trim() === '0') {
+            dispSelect.value = 'Non disponibile';
+          }
+        });
+      }
+    })();
+  </script>
+
+</section>
+
+<section class="form-section" aria-labelledby="inventory-details-title">
+  <div class="form-section-heading">
+    <h2 id="inventory-details-title">Gestione interna</h2>
+    <p>Stock e note sono riservati all'amministrazione.</p>
+  </div>
   <div class="form-group">
     <label for="sku">SKU (campo interno non esportato XML)</label>
     <input type="text" id="sku" name="sku" value="<c:out value='${prodotto.sku}' />">
@@ -69,4 +142,4 @@
       </label>
     </div>
   </div>
-</div>
+</section>

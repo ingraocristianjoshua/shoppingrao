@@ -7,8 +7,10 @@ import it.shoppingrao.archivio.model.Prodotto;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Strato Service per logica applicativa e validazione dei prodotti.
@@ -16,6 +18,10 @@ import java.util.Set;
 public class ProdottoService {
 
     private static final Set<String> CATEGORIE_VALIDE = Set.of("elettronica", "libri", "abbigliamento");
+    private static final Pattern SAFE_IMAGE_PATH = Pattern.compile(
+            "^immagini/[a-zA-Z0-9._-]+\\.(png|jpg|jpeg|webp)$|^https://[^\\s\"<>]+$",
+            Pattern.CASE_INSENSITIVE
+    );
     private final ProdottoDao prodottoDao;
 
     public ProdottoService() {
@@ -39,6 +45,12 @@ public class ProdottoService {
                 ? customLimit
                 : AppConfig.getApiRandomLimit();
         return prodottoDao.findRandomByCategoria(cat, limit);
+    }
+
+    public List<Prodotto> getTuttiProdottiPubblici() throws SQLException {
+        return prodottoDao.findAll(null).stream()
+                .filter(Prodotto::isAttivo)
+                .toList();
     }
 
     /**
@@ -77,13 +89,34 @@ public class ProdottoService {
     }
 
     public void aggiornaProdotto(Prodotto prodotto) throws SQLException {
+        aggiornaProdotto(prodotto, null);
+    }
+
+    /**
+     * Aggiorna un prodotto applicando optimistic locking se expectedUpdatedAt è valorizzato.
+     */
+    public void aggiornaProdotto(Prodotto prodotto, LocalDateTime expectedUpdatedAt) throws SQLException {
         if (prodotto.getId() == null || prodotto.getId() <= 0) {
             throw new ValidationException("ID prodotto non valido per l'aggiornamento.");
         }
         validaProdotto(prodotto);
-        boolean updated = prodottoDao.update(prodotto);
+        boolean updated = prodottoDao.updateWithVersion(prodotto, expectedUpdatedAt);
         if (!updated) {
+            if (expectedUpdatedAt != null && prodottoDao.findById(prodotto.getId()).isPresent()) {
+                throw new ConflictException(
+                        "Questo prodotto è stato modificato da un'altra sessione. Ricarica la pagina prima di salvare.");
+            }
             throw new NotFoundException("Impossibile aggiornare: prodotto ID " + prodotto.getId() + " non trovato.");
+        }
+    }
+
+    public void impostaAttivo(long id, boolean attivo) throws SQLException {
+        if (id <= 0) {
+            throw new ValidationException("ID prodotto non valido.");
+        }
+        boolean updated = prodottoDao.updateAttivo(id, attivo);
+        if (!updated) {
+            throw new NotFoundException("Prodotto ID " + id + " non trovato.");
         }
     }
 
@@ -129,7 +162,12 @@ public class ProdottoService {
         if (isBlank(p.getImmagine())) {
             throw new ValidationException("Il percorso dell'immagine è obbligatorio.");
         }
-        p.setImmagine(p.getImmagine().trim());
+        String img = p.getImmagine().trim();
+        if (img.contains("..") || !SAFE_IMAGE_PATH.matcher(img).matches()) {
+            throw new ValidationException(
+                    "Percorso immagine non valido. Usa un file locale (es. immagini/smartphone.png) oppure un URL https:// valido.");
+        }
+        p.setImmagine(img);
 
         if (isBlank(p.getDisponibilita())) {
             throw new ValidationException("Lo stato di disponibilità è obbligatorio.");
@@ -138,6 +176,10 @@ public class ProdottoService {
 
         if (p.getQuantitaStock() == null || p.getQuantitaStock() < 0) {
             throw new ValidationException("La quantità a stock non può essere negativa.");
+        }
+        if (p.getQuantitaStock() == 0 && !"Non disponibile".equalsIgnoreCase(p.getDisponibilita())) {
+            throw new ValidationException(
+                    "Con quantità a stock uguale a 0 la disponibilità deve essere impostata su 'Non disponibile'.");
         }
     }
 

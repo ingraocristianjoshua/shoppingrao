@@ -6,7 +6,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.Set;
 
 /**
  * Utility condivisa tra i controller Admin per verificare la sessione e mappare i parametri del form.
@@ -72,6 +75,21 @@ final class AdminRequestHelper {
                 p.setQuantitaStock(null);
             }
         }
+    }
+
+    private static final Set<String> CATEGORIE_FILTRO = Set.of("elettronica", "libri", "abbigliamento");
+
+    static String buildListaRedirect(String contextPath, String key, String value, String categoriaFiltro) {
+        StringBuilder url = new StringBuilder(contextPath)
+                .append("/admin/prodotti?")
+                .append(key).append('=').append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+        if (categoriaFiltro != null) {
+            String normalized = categoriaFiltro.trim().toLowerCase();
+            if (CATEGORIE_FILTRO.contains(normalized)) {
+                url.append("&categoria=").append(URLEncoder.encode(normalized, StandardCharsets.UTF_8));
+            }
+        }
+        return url.toString();
     }
 
     static String messaggioErroreDatabase(SQLException e) {

@@ -20,7 +20,8 @@ import java.util.logging.Logger;
 
 /**
  * API Pubbliche XML (senza autenticazione):
- * - GET /api/prodotti?categoria=elettronica[&limit=5] -> elenco casuale XML
+ * - GET /api/prodotti[?limit=N]                       -> tutti i prodotti pubblici XML (N opzionale, 1..50)
+ * - GET /api/prodotti?categoria=elettronica[&limit=N] -> elenco casuale per categoria (default api.random.limit=15, 1..50)
  * - GET /api/prodotti/{id}                            -> dettaglio singolo prodotto XML
  *
  * Il pattern "/api/prodotti/*" cattura sia la radice (pathInfo null o "/")
@@ -46,7 +47,7 @@ public class ProdottoApiServlet extends HttpServlet {
         try {
             // Distingue tra lista casuale per categoria e dettaglio singolo per ID
             if (pathInfo == null || "/".equals(pathInfo)) {
-                gestisciElencoCasuale(req, resp);
+                gestisciElencoProdotti(req, resp);
             } else {
                 gestisciSingoloProdotto(pathInfo, resp);
             }
@@ -64,30 +65,41 @@ public class ProdottoApiServlet extends HttpServlet {
         }
     }
 
-    private void gestisciElencoCasuale(HttpServletRequest req, HttpServletResponse resp)
+    private void gestisciElencoProdotti(HttpServletRequest req, HttpServletResponse resp)
             throws SQLException, IOException {
         String categoria = req.getParameter("categoria");
+        Integer limit = parseLimit(req.getParameter("limit"));
+        List<Prodotto> prodotti;
+        String categoriaXml;
         if (categoria == null || categoria.isBlank()) {
-            throw new ValidationException("Parametro 'categoria' obbligatorio (es. ?categoria=elettronica).");
-        }
-
-        Integer limit = null;
-        String limitParam = req.getParameter("limit");
-        if (limitParam != null && !limitParam.isBlank()) {
-            try {
-                limit = Integer.parseInt(limitParam.trim());
-                if (limit <= 0 || limit > 50) {
-                    throw new ValidationException("Il parametro 'limit' deve essere compreso tra 1 e 50.");
-                }
-            } catch (NumberFormatException e) {
-                throw new ValidationException("Il parametro 'limit' deve essere un numero intero valido.");
+            prodotti = prodottoService.getTuttiProdottiPubblici();
+            if (limit != null) {
+                prodotti = prodotti.stream().limit(limit).toList();
             }
+            categoriaXml = "tutte";
+        } else {
+            prodotti = prodottoService.getProdottiCasualiPerCategoria(categoria, limit);
+            categoriaXml = categoria.trim().toLowerCase();
         }
 
-        List<Prodotto> prodotti = prodottoService.getProdottiCasualiPerCategoria(categoria, limit);
-        String xml = XmlResponseBuilder.buildProdottiCategoriaXml(categoria.trim().toLowerCase(), prodotti);
+        String xml = XmlResponseBuilder.buildProdottiCategoriaXml(categoriaXml, prodotti);
         resp.setStatus(HttpServletResponse.SC_OK);
         resp.getWriter().write(xml);
+    }
+
+    private Integer parseLimit(String limitParam) {
+        if (limitParam == null || limitParam.isBlank()) {
+            return null;
+        }
+        try {
+            int limit = Integer.parseInt(limitParam.trim());
+            if (limit <= 0 || limit > 50) {
+                throw new ValidationException("Il parametro 'limit' deve essere compreso tra 1 e 50.");
+            }
+            return limit;
+        } catch (NumberFormatException e) {
+            throw new ValidationException("Il parametro 'limit' deve essere un numero intero valido.");
+        }
     }
 
     private void gestisciSingoloProdotto(String pathInfo, HttpServletResponse resp)

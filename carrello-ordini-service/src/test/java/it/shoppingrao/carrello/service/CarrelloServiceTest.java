@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CarrelloServiceTest {
 
@@ -53,6 +54,10 @@ class CarrelloServiceTest {
                         store.remove(el.getIdProdotto());
                         yield null;
                     }
+                    case "deleteByUtenteId" -> {
+                        store.clear();
+                        yield null;
+                    }
                     case "flush" -> null;
                     default -> throw new UnsupportedOperationException(method.getName());
                 }
@@ -65,7 +70,6 @@ class CarrelloServiceTest {
             }
         };
 
-        // Grazie a CatalogoProdottiPort basta una lambda invece di estendere una classe concreta
         CatalogoProdottiPort catalogoPort = id -> {
             ProdottoEsternoDto dto = catalogo.get(id);
             if (dto == null) {
@@ -115,9 +119,43 @@ class CarrelloServiceTest {
     }
 
     @Test
+    void aggiornaQuantita_riallineaPrezzoERifiutaNonDisponibile() {
+        CarrelloElemento esistente = new CarrelloElemento();
+        esistente.setUtente(guest);
+        esistente.setIdProdotto(5L);
+        esistente.setNome("Vecchio nome");
+        esistente.setPrezzoUnitario(new BigDecimal("10.00"));
+        esistente.setQuantita(1);
+        store.put(5L, esistente);
+
+        catalogo.put(5L, new ProdottoEsternoDto(
+                5L, "Nuovo nome", new BigDecimal("15.50"), "immagini/tablet.png", "Disponibile"));
+
+        List<CarrelloElementoDto> updated = carrelloService.aggiornaQuantita(5L, 3);
+        assertEquals(3, updated.get(0).quantita());
+        assertEquals("Nuovo nome", updated.get(0).nome());
+        assertEquals(new BigDecimal("15.50"), updated.get(0).prezzoUnitario());
+
+        catalogo.put(5L, new ProdottoEsternoDto(
+                5L, "Nuovo nome", new BigDecimal("15.50"), "immagini/tablet.png", "Non disponibile"));
+        assertThrows(RichiestaNonValidaException.class, () -> carrelloService.aggiornaQuantita(5L, 4));
+    }
+
+    @Test
     void aggiornaQuantita_fuoriIntervallo_lanciaEccezione() {
         assertThrows(RichiestaNonValidaException.class, () -> carrelloService.aggiornaQuantita(1L, 0));
         assertThrows(RichiestaNonValidaException.class, () -> carrelloService.aggiornaQuantita(1L, 100));
+    }
+
+    @Test
+    void svuotaCarrello_rimuoveTuttiGliArticoli() {
+        CarrelloElemento el = new CarrelloElemento();
+        el.setIdProdotto(1L);
+        store.put(1L, el);
+
+        List<CarrelloElementoDto> result = carrelloService.svuotaCarrello();
+        assertTrue(result.isEmpty());
+        assertTrue(store.isEmpty());
     }
 
     @Test

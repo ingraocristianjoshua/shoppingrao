@@ -88,6 +88,11 @@ public class CarrelloService {
         validaIdProdotto(idProdotto);
         validaQuantita(nuovaQuantita);
 
+        ProdottoEsternoDto prodotto = catalogoProdottiPort.getProdottoById(idProdotto);
+        if (STATO_NON_DISPONIBILE.equalsIgnoreCase(prodotto.disponibilita())) {
+            throw new RichiestaNonValidaException("Il prodotto '" + prodotto.nome() + "' non è più disponibile.");
+        }
+
         Utente utente = utenteService.getUtenteCorrente();
         CarrelloElemento elemento = carrelloRepository
                 .findByUtenteIdAndIdProdotto(utente.getId(), idProdotto)
@@ -95,9 +100,20 @@ public class CarrelloService {
                         "Prodotto #" + idProdotto + " non presente nel carrello."));
 
         elemento.setQuantita(nuovaQuantita);
+        elemento.setNome(prodotto.nome());
+        elemento.setPrezzoUnitario(prodotto.prezzo());
+        elemento.setImmagine(prodotto.immagine());
         carrelloRepository.save(elemento);
 
         return toDtoList(carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId()));
+    }
+
+    @Transactional
+    public List<CarrelloElementoDto> svuotaCarrello() {
+        Utente utente = utenteService.getUtenteCorrente();
+        carrelloRepository.deleteByUtenteId(utente.getId());
+        carrelloRepository.flush();
+        return List.of();
     }
 
     @Transactional

@@ -8,37 +8,47 @@
  */
 
 var elementiCarrello = [];
-var idRimozioneInAttesa = null;
+var azioneModaleInAttesa = null;
+var richiesteInCorso = {};
 
 $(document).ready(function () {
-  inizializzaModaleRimozione();
+  inizializzaModaleConferma();
+  $(document).on('keydown', '.qty-input', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      var idProdotto = $(this).data('id-prodotto');
+      confermaModificaQuantitaInput(idProdotto);
+    }
+  });
   caricaCarrelloDalServer();
 });
 
-function inizializzaModaleRimozione() {
-  $('#btn-chiudi-modale-rimozione, #btn-annulla-rimozione').on('click', chiudiModaleRimozione);
+function inizializzaModaleConferma() {
+  $('#btn-chiudi-modale-rimozione, #btn-annulla-rimozione').on('click', chiudiModaleConferma);
   $('#btn-conferma-rimozione').on('click', function () {
-    var id = idRimozioneInAttesa;
-    chiudiModaleRimozione();
-    if (id !== null) {
-      rimuoviProdotto(id);
+    var azione = azioneModaleInAttesa;
+    chiudiModaleConferma();
+    if (typeof azione === 'function') {
+      azione();
     }
   });
   $('#modale-conferma-rimozione').on('click', function (e) {
     if (e.target === this) {
-      chiudiModaleRimozione();
+      chiudiModaleConferma();
     }
   });
   $(document).on('keydown', function (e) {
     if ((e.key === 'Escape' || e.keyCode === 27) && $('#modale-conferma-rimozione').hasClass('active')) {
-      chiudiModaleRimozione();
+      chiudiModaleConferma();
     }
   });
 }
 
-function apriModaleRimozione(item) {
-  idRimozioneInAttesa = item.idProdotto;
-  $('#modal-rimozione-testo').text('Vuoi rimuovere "' + item.nome + '" dal carrello?');
+function apriModaleConferma(titolo, testo, testoBottone, onConferma) {
+  azioneModaleInAttesa = onConferma;
+  $('#modal-rimozione-titolo').text(titolo);
+  $('#modal-rimozione-testo').text(testo);
+  $('#btn-conferma-rimozione').text(testoBottone);
   var $modal = $('#modale-conferma-rimozione');
   $('body').addClass('modal-open');
   $modal.css('display', 'flex');
@@ -47,8 +57,29 @@ function apriModaleRimozione(item) {
   }, 10);
 }
 
-function chiudiModaleRimozione() {
-  idRimozioneInAttesa = null;
+function apriModaleRimozione(item) {
+  apriModaleConferma(
+    'Rimuovi dal carrello',
+    'Vuoi rimuovere "' + item.nome + '" dal carrello?',
+    'Rimuovi',
+    function () {
+      rimuoviProdotto(item.idProdotto);
+    }
+  );
+}
+
+function chiediSvuotaCarrello() {
+  if (elementiCarrello.length === 0) return;
+  apriModaleConferma(
+    'Svuota carrello',
+    'Vuoi rimuovere tutti i prodotti attualmente presenti nel carrello?',
+    'Svuota tutto',
+    svuotaCarrello
+  );
+}
+
+function chiudiModaleConferma() {
+  azioneModaleInAttesa = null;
   var $modal = $('#modale-conferma-rimozione');
   $modal.removeClass('active');
   $('body').removeClass('modal-open');
@@ -113,9 +144,11 @@ function renderizzaCarrello() {
 
   $('#sezione-carrello-vuoto').hide();
   $('#sezione-carrello-pieno').show();
+  $('#btn-svuota-carrello').show();
 
   $.each(elementiCarrello, function (index, item) {
     var totaleParziale = item.prezzoUnitario * item.quantita;
+    var plusDisabled = item.quantita >= 99 ? ' disabled' : '';
 
     var rigaHtml =
       '<tr id="riga-carrello-' + escapeHtml(item.idProdotto) + '">' +
@@ -134,11 +167,11 @@ function renderizzaCarrello() {
       '  <td data-label="Quantità">' +
       '    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">' +
       '      <div class="qty-controller">' +
-      '        <button type="button" class="qty-btn" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', -1)" title="Diminuisci quantità">&minus;</button>' +
-      '        <input type="number" id="input-qty-' + escapeHtml(item.idProdotto) + '" class="qty-input" value="' + item.quantita + '" min="1" max="99">' +
-      '        <button type="button" class="qty-btn" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', 1)" title="Aumenta quantità">&plus;</button>' +
+      '        <button type="button" class="qty-btn js-qty-minus" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', -1)" title="Diminuisci quantità">&minus;</button>' +
+      '        <input type="number" id="input-qty-' + escapeHtml(item.idProdotto) + '" data-id-prodotto="' + escapeHtml(item.idProdotto) + '" class="qty-input" value="' + item.quantita + '" min="1" max="99">' +
+      '        <button type="button" class="qty-btn js-qty-plus" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', 1)" title="Aumenta quantità"' + plusDisabled + '>&plus;</button>' +
       '      </div>' +
-      '      <button type="button" class="btn-update-qty" onclick="confermaModificaQuantitaInput(\'' + escapeHtml(item.idProdotto) + '\')" title="Applica nuova quantità">' +
+      '      <button type="button" class="btn-update-qty js-qty-apply" onclick="confermaModificaQuantitaInput(\'' + escapeHtml(item.idProdotto) + '\')" title="Applica nuova quantità">' +
       '        Aggiorna quantità' +
       '      </button>' +
       '    </div>' +
@@ -147,7 +180,7 @@ function renderizzaCarrello() {
       '    <span class="cart-subtotal" id="subtotale-' + escapeHtml(item.idProdotto) + '">' + totaleParziale.toFixed(2) + ' €</span>' +
       '  </td>' +
       '  <td data-label="Azione">' +
-      '    <button type="button" class="btn btn-danger" onclick="rimuoviProdotto(\'' + escapeHtml(item.idProdotto) + '\')" title="Rimuovi prodotto dal carrello">' +
+      '    <button type="button" class="btn btn-danger" onclick="chiediRimozioneProdotto(\'' + escapeHtml(item.idProdotto) + '\')" title="Rimuovi prodotto dal carrello">' +
       '      Rimuovi' +
       '    </button>' +
       '  </td>' +
@@ -157,7 +190,24 @@ function renderizzaCarrello() {
   });
 }
 
+function chiediRimozioneProdotto(idProdotto) {
+  var item = elementiCarrello.find(function (el) {
+    return String(el.idProdotto) === String(idProdotto);
+  });
+  if (!item) return;
+  apriModaleRimozione(item);
+}
+
+function setRigaLoading(idProdotto, isLoading) {
+  var $riga = $('#riga-carrello-' + idProdotto);
+  $riga.find('.js-qty-minus, .js-qty-apply, .qty-input').prop('disabled', isLoading);
+  if (isLoading) {
+    $riga.find('.js-qty-plus').prop('disabled', true);
+  }
+}
+
 function cambiaQuantitaDelta(idProdotto, delta) {
+  if (richiesteInCorso[idProdotto]) return;
   var item = elementiCarrello.find(function (el) {
     return String(el.idProdotto) === String(idProdotto);
   });
@@ -168,11 +218,16 @@ function cambiaQuantitaDelta(idProdotto, delta) {
     apriModaleRimozione(item);
     return;
   }
+  if (nuovaQuantita > 99) {
+    mostraToast('Quantità massima consentita: 99.', 'error');
+    return;
+  }
 
   inviaAggiornamentoQuantita(item, nuovaQuantita);
 }
 
 function confermaModificaQuantitaInput(idProdotto) {
+  if (richiesteInCorso[idProdotto]) return;
   var item = elementiCarrello.find(function (el) {
     return String(el.idProdotto) === String(idProdotto);
   });
@@ -189,25 +244,24 @@ function confermaModificaQuantitaInput(idProdotto) {
 }
 
 function inviaAggiornamentoQuantita(item, nuovaQuantita) {
+  richiesteInCorso[item.idProdotto] = true;
+  setRigaLoading(item.idProdotto, true);
+
   $.ajax({
     type: 'PUT',
     url: CARRELLO_API_URL + '/' + encodeURIComponent(item.idProdotto) + '?quantita=' + encodeURIComponent(nuovaQuantita),
     dataType: 'xml',
     success: function (xmlDoc) {
+      delete richiesteInCorso[item.idProdotto];
       elementiCarrello = estraiElementiCarrello(xmlDoc);
-      var aggiornato = elementiCarrello.find(function (el) {
-        return String(el.idProdotto) === String(item.idProdotto);
-      });
-      if (aggiornato) {
-        $('#input-qty-' + item.idProdotto).val(aggiornato.quantita);
-        var sub = aggiornato.prezzoUnitario * aggiornato.quantita;
-        $('#subtotale-' + item.idProdotto).text(sub.toFixed(2) + ' €');
-      }
+      // Ri-renderizza l'intero carrello per riflettere eventuali prezzi/nomi riallineati dal Servizio 2
+      renderizzaCarrello();
       aggiornaTotali();
       mostraToast('Quantità aggiornata per "' + item.nome + '".', 'success');
     },
     error: function (xhr) {
-      $('#input-qty-' + item.idProdotto).val(item.quantita);
+      delete richiesteInCorso[item.idProdotto];
+      renderizzaCarrello();
       mostraToast(estraiMessaggioErroreXml(xhr, 'Errore nell\'aggiornamento della quantità.'), 'error');
     }
   });
@@ -241,6 +295,23 @@ function rimuoviProdotto(idProdotto) {
   });
 }
 
+function svuotaCarrello() {
+  $.ajax({
+    type: 'DELETE',
+    url: CARRELLO_API_URL,
+    dataType: 'xml',
+    success: function () {
+      elementiCarrello = [];
+      aggiornaTotali();
+      mostraCarrelloVuoto();
+      mostraToast('Carrello svuotato.', 'success');
+    },
+    error: function (xhr) {
+      mostraToast(estraiMessaggioErroreXml(xhr, 'Impossibile svuotare il carrello.'), 'error');
+    }
+  });
+}
+
 function aggiornaTotali() {
   var totaleComplessivo = 0;
   var totaleArticoli = 0;
@@ -257,12 +328,13 @@ function aggiornaTotali() {
 
 function mostraCarrelloVuoto() {
   $('#sezione-carrello-pieno').hide();
+  $('#btn-svuota-carrello').hide();
   $('#sezione-carrello-vuoto').fadeIn(200);
   $('#contatore-elementi-carrello').text('0 articoli');
 }
 
 /**
- * Esegue il checkout reale sul backend (salva ordine su DB, svuota carrello e porta alla conferma).
+ * Esegue il checkout reale sul backend (rivalida prezzi/disponibilità, salva ordine, svuota carrello).
  */
 function eseguiCheckout() {
   if (elementiCarrello.length === 0) {
@@ -271,7 +343,7 @@ function eseguiCheckout() {
   }
 
   var $btn = $('#btn-checkout');
-  $btn.prop('disabled', true).text('Invio ordine in corso...');
+  $btn.prop('disabled', true).text('Verifica e invio ordine...');
 
   $.ajax({
     type: 'POST',
@@ -284,6 +356,8 @@ function eseguiCheckout() {
     error: function (xhr) {
       $btn.prop('disabled', false).text('Procedi al Checkout');
       mostraToast(estraiMessaggioErroreXml(xhr, 'Impossibile completare il checkout.'), 'error');
+      // Ricarica il carrello così eventuali prezzi aggiornati dal server compaiono subito
+      caricaCarrelloDalServer();
     }
   });
 }

@@ -1,5 +1,7 @@
 package it.shoppingrao.carrello.service;
 
+import it.shoppingrao.carrello.client.CatalogoProdottiPort;
+import it.shoppingrao.carrello.client.ProdottoEsternoDto;
 import it.shoppingrao.carrello.dto.CarrelloElementoDto;
 import it.shoppingrao.carrello.dto.OrdineDettaglioDto;
 import it.shoppingrao.carrello.dto.OrdineRiepilogoDto;
@@ -21,33 +23,74 @@ import java.util.List;
 
 /**
  * Strato Service per il checkout transazionale e la consultazione dello storico ordini.
- * Restituisce DTO immutabili verso il layer Controller.
+ * Prima di confermare un ordine rivalida disponibilità e prezzi sul Servizio 2.
  */
 @Service
 public class OrdineService {
 
+    private static final String STATO_NON_DISPONIBILE = "non disponibile";
+
     private final OrdineRepository ordineRepository;
     private final CarrelloElementoRepository carrelloRepository;
     private final UtenteService utenteService;
+    private final CatalogoProdottiPort catalogoProdottiPort;
 
     public OrdineService(OrdineRepository ordineRepository,
                          CarrelloElementoRepository carrelloRepository,
-                         UtenteService utenteService) {
+                         UtenteService utenteService,
+                         CatalogoProdottiPort catalogoProdottiPort) {
         this.ordineRepository = ordineRepository;
         this.carrelloRepository = carrelloRepository;
         this.utenteService = utenteService;
+        this.catalogoProdottiPort = catalogoProdottiPort;
     }
 
     /**
-     * Converte gli elementi del carrello corrente in un nuovo Ordine persistito su DB
+     * Verifica prezzi e disponibilità correnti sul Servizio 2, salva il nuovo Ordine
      * e svuota il carrello in un'unica transazione atomica.
+     * Usa noRollbackFor su RichiestaNonValidaException affinché eventuali prezzi riallineati
+     * nel carrello restino persistiti e visibili all'utente.
      */
-    @Transactional
+    @Transactional(noRollbackFor = RichiestaNonValidaException.class)
     public OrdineDettaglioDto eseguiCheckout() {
         Utente utente = utenteService.getUtenteCorrente();
         List<CarrelloElemento> elementiCarrello = carrelloRepository.findByUtenteIdOrderByIdAsc(utente.getId());
         if (elementiCarrello.isEmpty()) {
             throw new RichiestaNonValidaException("Impossibile completare il checkout: il carrello è vuoto.");
+        }
+
+        StringBuilder prezziAggiornati = new StringBuilder();
+        for (CarrelloElemento item : elementiCarrello) {
+            ProdottoEsternoDto prod;
+            try {
+                prod = catalogoProdottiPort.getProdottoById(item.getIdProdotto());
+            } catch (RisorsaNonTrovataException e) {
+                throw new RichiestaNonValidaException(
+                        "Il prodotto '" + item.getNome() + "' non è più disponibile nel catalogo. Rimuovilo dal carrello per procedere.");
+            }
+            if (STATO_NON_DISPONIBILE.equalsIgnoreCase(prod.disponibilita())) {
+                throw new RichiestaNonValidaException(
+                        "Il prodotto '" + prod.nome() + "' è attualmente non disponibile. Rimuovilo dal carrello per procedere.");
+            }
+
+            if (item.getPrezzoUnitario().compareTo(prod.prezzo()) != 0) {
+                if (!prezziAggiornati.isEmpty()) {
+                    prezziAggiornati.append(", ");
+                }
+                prezziAggiornati.append(prod.nome())
+                        .append(" (da ").append(item.getPrezzoUnitario())
+                        .append(" € a ").append(prod.prezzo()).append(" €)");
+                item.setPrezzoUnitario(prod.prezzo());
+            }
+            item.setNome(prod.nome());
+            item.setImmagine(prod.immagine());
+            carrelloRepository.save(item);
+        }
+
+        if (!prezziAggiornati.isEmpty()) {
+            throw new RichiestaNonValidaException(
+                    "Alcuni prezzi sono cambiati e il carrello è stato aggiornato: "
+                            + prezziAggiornati + ". Verifica il nuovo totale e riprova il checkout.");
         }
 
         Ordine ordine = new Ordine();

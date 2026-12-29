@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>shoppingrao.it - Conferma Ordine</title>
   <link rel="icon" type="image/png" href="immagini/logo.png">
-  <link rel="stylesheet" href="css/style.css?v=9.3">
+  <link rel="stylesheet" href="css/style.css?v=9.5">
 </head>
 <body>
 
@@ -51,21 +51,21 @@
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
       </div>
-      <h2 style="font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.6rem;">
+      <h2 class="confirm-heading">
         Ordine effettuato con successo!
       </h2>
-      <p style="color: var(--text-secondary); font-size: 1rem; margin-bottom: 1.25rem;">
+      <p class="confirm-description">
         Il tuo ordine è stato registrato nel database ed è ora consultabile nello storico ordini.
       </p>
 
-      <div id="riepilogo-conferma" style="background: #fbfbfd; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 1.15rem; margin: 0 auto; max-width: 360px;">
-        <div style="display:flex; justify-content:space-between; margin-bottom:0.45rem;">
-          <span style="color: var(--text-secondary);">Numero ordine</span>
+      <div id="riepilogo-conferma" class="confirm-summary">
+        <div class="confirm-summary-row">
+          <span>Numero ordine</span>
           <strong id="conferma-id-ordine">#-</strong>
         </div>
-        <div style="display:flex; justify-content:space-between;">
-          <span style="color: var(--text-secondary);">Totale pagato</span>
-          <strong id="conferma-totale" style="color: var(--accent);">0.00 €</strong>
+        <div class="confirm-summary-row">
+          <span>Totale pagato</span>
+          <strong id="conferma-totale">0.00 €</strong>
         </div>
       </div>
 

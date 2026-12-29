@@ -112,7 +112,7 @@ Pensato **già per la futura multi-utenza con login (Rilascio 3)**:
 Nessuna credenziale o URL del database è hard-coded nel codice Java:
 - `db.driver`, `db.url`, `db.username`, `db.password`
 - `admin.username` (`admin`), `admin.password` (`wsda2026`)
-- `api.random.limit` (`5`)
+- `api.random.limit` (`15`) — limite predefinito per `GET /api/prodotti?categoria=...` quando `limit` è omesso (override via `ARCHIVIO_API_RANDOM_LIMIT`)
 
 `AppConfig.java` legge `config.properties` e supporta override opzionale tramite variabili d'ambiente (usato da Docker Compose per collegarsi a `db-archivio:3306`).
 
@@ -137,7 +137,8 @@ Nessuna credenziale o URL del database è hard-coded nel codice Java:
 ### API Pubbliche XML del Servizio 2 (`http://localhost:8081/archivio-prodotti`)
 | Metodo | Endpoint | Descrizione | Autenticazione |
 |---|---|---|---|
-| `GET` | `/api/prodotti?categoria={elettronica\|libri\|abbigliamento}[&limit=N]` | Estrae prodotti casuali dal DB (`ORDER BY RAND()`) in XML | No |
+| `GET` | `/api/prodotti[?limit=N]` | Restituisce tutti i prodotti attivi in XML (limite opzionale, range `1–50`) | No |
+| `GET` | `/api/prodotti?categoria={elettronica\|libri\|abbigliamento}[&limit=N]` | Estrae prodotti casuali della categoria in XML (`ORDER BY RAND()`; default `api.random.limit=15`, range `1–50`) | No |
 | `GET` | `/api/prodotti/{id}` | Dettaglio XML di un singolo prodotto | No |
 
 ---

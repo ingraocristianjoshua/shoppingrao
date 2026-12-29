@@ -1,8 +1,11 @@
 package it.shoppingrao.carrello.service;
 
+import it.shoppingrao.carrello.client.CatalogoProdottiPort;
+import it.shoppingrao.carrello.client.ProdottoEsternoDto;
 import it.shoppingrao.carrello.dto.OrdineDettaglioDto;
 import it.shoppingrao.carrello.dto.OrdineRiepilogoDto;
 import it.shoppingrao.carrello.exception.RichiestaNonValidaException;
+import it.shoppingrao.carrello.exception.RisorsaNonTrovataException;
 import it.shoppingrao.carrello.model.CarrelloElemento;
 import it.shoppingrao.carrello.model.Ordine;
 import it.shoppingrao.carrello.model.Utente;
@@ -15,7 +18,9 @@ import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,12 +30,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class OrdineServiceTest {
 
     private List<CarrelloElemento> carrello;
+    private Map<Long, ProdottoEsternoDto> catalogo;
     private AtomicBoolean carrelloSvuotato;
     private OrdineService ordineService;
 
     @BeforeEach
     void setUp() {
         carrello = new ArrayList<>();
+        catalogo = new HashMap<>();
         carrelloSvuotato = new AtomicBoolean(false);
         Utente guest = new Utente();
         guest.setId(1L);
@@ -41,6 +48,7 @@ class OrdineServiceTest {
                 new Class<?>[]{CarrelloElementoRepository.class},
                 (proxy, method, args) -> switch (method.getName()) {
                     case "findByUtenteIdOrderByIdAsc" -> List.copyOf(carrello);
+                    case "save" -> args[0];
                     case "deleteByUtenteId" -> {
                         carrello.clear();
                         carrelloSvuotato.set(true);
@@ -73,7 +81,15 @@ class OrdineServiceTest {
             }
         };
 
-        ordineService = new OrdineService(ordineRepoProxy, carrelloRepoProxy, utenteServiceStub);
+        CatalogoProdottiPort catalogoPort = id -> {
+            ProdottoEsternoDto dto = catalogo.get(id);
+            if (dto == null) {
+                throw new RisorsaNonTrovataException("Prodotto #" + id + " non trovato");
+            }
+            return dto;
+        };
+
+        ordineService = new OrdineService(ordineRepoProxy, carrelloRepoProxy, utenteServiceStub, catalogoPort);
     }
 
     @Test
@@ -99,6 +115,8 @@ class OrdineServiceTest {
 
         carrello.add(item1);
         carrello.add(item2);
+        catalogo.put(1L, new ProdottoEsternoDto(1L, "Libro A", new BigDecimal("12.50"), "immagini/libro_1984.png", "Disponibile"));
+        catalogo.put(2L, new ProdottoEsternoDto(2L, "Libro B", new BigDecimal("10.00"), "immagini/libro_sapiens.png", "Disponibile"));
 
         OrdineDettaglioDto salvato = ordineService.eseguiCheckout();
 
@@ -107,6 +125,39 @@ class OrdineServiceTest {
         assertEquals(2, salvato.elementi().size());
         assertTrue(carrelloSvuotato.get());
         assertTrue(carrello.isEmpty());
+    }
+
+    @Test
+    void eseguiCheckout_prezzoCambiato_aggiornaCarrelloEAvvisaUtente() {
+        CarrelloElemento item = new CarrelloElemento();
+        item.setIdProdotto(1L);
+        item.setNome("Libro A");
+        item.setPrezzoUnitario(new BigDecimal("12.50"));
+        item.setQuantita(1);
+        item.setImmagine("immagini/libro_1984.png");
+        carrello.add(item);
+
+        catalogo.put(1L, new ProdottoEsternoDto(1L, "Libro A", new BigDecimal("15.00"), "immagini/libro_1984.png", "Disponibile"));
+
+        RichiestaNonValidaException ex = assertThrows(RichiestaNonValidaException.class, () -> ordineService.eseguiCheckout());
+        assertTrue(ex.getMessage().contains("prezzi sono cambiati"));
+        assertEquals(new BigDecimal("15.00"), item.getPrezzoUnitario());
+    }
+
+    @Test
+    void eseguiCheckout_prodottoRimossoOEsaurito_bloccaOrdine() {
+        CarrelloElemento item = new CarrelloElemento();
+        item.setIdProdotto(99L);
+        item.setNome("Prodotto Vecchio");
+        item.setPrezzoUnitario(new BigDecimal("20.00"));
+        item.setQuantita(1);
+        item.setImmagine("immagini/smartphone.png");
+        carrello.add(item);
+
+        assertThrows(RichiestaNonValidaException.class, () -> ordineService.eseguiCheckout());
+
+        catalogo.put(99L, new ProdottoEsternoDto(99L, "Prodotto Vecchio", new BigDecimal("20.00"), "immagini/smartphone.png", "Non disponibile"));
+        assertThrows(RichiestaNonValidaException.class, () -> ordineService.eseguiCheckout());
     }
 
     @Test

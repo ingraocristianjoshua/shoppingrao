@@ -12,7 +12,7 @@
   <header class="topbar">
     <div class="brand">shoppingrao<span>.it</span> &middot; Admin Archivio Prodotti</div>
     <div class="topbar-actions">
-      <a class="btn btn-secondary" href="${pageContext.request.contextPath}/admin/prodotti">&larr; Torna alla lista</a>
+      <a class="btn btn-secondary" href="${pageContext.request.contextPath}/admin/prodotti${empty categoriaFiltro ? '' : '?categoria='.concat(categoriaFiltro)}">&larr; Torna alla lista</a>
       <a class="btn btn-danger" href="${pageContext.request.contextPath}/admin/logout">Logout</a>
     </div>
   </header>
@@ -28,10 +28,12 @@
 
       <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/modifica">
         <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+        <input type="hidden" name="categoriaFiltro" value="<c:out value='${categoriaFiltro}' />">
+        <input type="hidden" name="dataAggiornamento" value="<c:out value='${prodotto.dataAggiornamento}' />">
         <input type="hidden" name="id" value="<c:out value='${prodotto.id}' />">
         <jsp:include page="_prodotto-form-fields.jsp" />
         <div class="form-actions">
-          <a href="${pageContext.request.contextPath}/admin/prodotti" class="btn btn-secondary">Annulla</a>
+          <a href="${pageContext.request.contextPath}/admin/prodotti${empty categoriaFiltro ? '' : '?categoria='.concat(categoriaFiltro)}" class="btn btn-secondary">Annulla</a>
           <button type="submit" class="btn btn-primary">Aggiorna Prodotto</button>
         </div>
       </form>

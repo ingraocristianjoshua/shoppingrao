@@ -64,7 +64,7 @@ Oppure apri entrambi i progetti in **IntelliJ IDEA** (rilevamento automatico Mav
 * **API XML Ordini:** `GET http://localhost:8080/api/ordini`, `GET http://localhost:8080/api/ordini/{id}`, `POST http://localhost:8080/api/ordini/checkout`
 
 ### Servizio 2 — Archivio Prodotti (Jakarta EE Tomcat — porta `8081`)
-* **API Pubblica Prodotti Casuali (XML):** `GET http://localhost:8081/archivio-prodotti/api/prodotti?categoria=elettronica`
+* **API Pubblica Prodotti (XML):** `GET http://localhost:8081/archivio-prodotti/api/prodotti` (tutti gli attivi, `?limit=N` opzionale `1–50`) oppure `?categoria=elettronica` (selezione casuale per categoria; default `api.random.limit=15`, override con `&limit=N`, range `1–50`)
 * **API Pubblica Singolo Prodotto (XML):** `GET http://localhost:8081/archivio-prodotti/api/prodotti/1`
 * **Area Amministrazione (protetta da sessione `loggedIn`):** `http://localhost:8081/archivio-prodotti/admin/login`
   * Credenziali configurate in [`config.properties`](archivio-prodotti-service/src/main/resources/config.properties).

@@ -15,7 +15,12 @@
       <span style="font-size: 0.85rem; color: var(--text-secondary);">
         Utente: <strong><c:out value="${sessionScope.adminUsername}" /></strong>
       </span>
-      <a class="btn btn-secondary" href="${pageContext.request.contextPath}/api/prodotti?categoria=elettronica" target="_blank">Test API XML</a>
+      <c:url var="testApiUrl" value="/api/prodotti">
+        <c:if test="${not empty categoriaSelezionata}">
+          <c:param name="categoria" value="${categoriaSelezionata}" />
+        </c:if>
+      </c:url>
+      <a class="btn btn-secondary" href="${testApiUrl}" target="_blank">Test API XML</a>
       <a class="btn btn-danger" href="${pageContext.request.contextPath}/admin/logout">Logout</a>
     </div>
   </header>
@@ -29,6 +34,12 @@
     </c:if>
     <c:if test="${param.msg == 'deleted'}">
       <div class="alert alert-success">Prodotto eliminato dal database.</div>
+    </c:if>
+    <c:if test="${param.msg == 'activated'}">
+      <div class="alert alert-success">Prodotto attivato e reso nuovamente visibile nelle API XML.</div>
+    </c:if>
+    <c:if test="${param.msg == 'deactivated'}">
+      <div class="alert alert-success">Prodotto disattivato (nascosto dalle API XML, ordinabile ripristinandolo).</div>
     </c:if>
     <c:if test="${param.err == 'not_found'}">
       <div class="alert alert-error">Prodotto richiesto non trovato.</div>
@@ -44,10 +55,21 @@
       <div class="toolbar">
         <div>
           <h1>Catalogo Prodotti</h1>
-          <p class="subtitle" style="margin-bottom: 0;">Carica, modifica o cancella i prodotti serviti via XML al front-end.</p>
+          <p class="subtitle" style="margin-bottom: 0;">
+            <span id="admin-count"><c:out value="${prodotti.size()}" /> prodotti</span> &middot;
+            Carica, modifica, attiva/disattiva o elimina gli articoli serviti via XML.
+          </p>
         </div>
 
         <div class="filter-form">
+          <div class="admin-search-field">
+            <svg class="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-4-4"></path>
+            </svg>
+            <input type="search" id="admin-search" class="admin-search-input" placeholder="Cerca nome, marca o SKU..."
+                   aria-label="Cerca prodotti per nome, marca o SKU" autocomplete="off">
+          </div>
           <form method="get" action="${pageContext.request.contextPath}/admin/prodotti" style="display:flex; gap:0.5rem;">
             <select name="categoria" onchange="this.form.submit()">
               <option value="">Tutte le categorie</option>
@@ -56,12 +78,12 @@
               <option value="abbigliamento" ${categoriaSelezionata == 'abbigliamento' ? 'selected' : ''}>Abbigliamento</option>
             </select>
           </form>
-          <a href="${pageContext.request.contextPath}/admin/prodotti/nuovo" class="btn btn-primary">+ Nuovo Prodotto</a>
+          <a href="${pageContext.request.contextPath}/admin/prodotti/nuovo${empty categoriaSelezionata ? '' : '?categoria='.concat(categoriaSelezionata)}" class="btn btn-primary">+ Nuovo Prodotto</a>
         </div>
       </div>
 
       <div class="table-wrap">
-        <table>
+        <table id="admin-prodotti-table">
           <thead>
             <tr>
               <th>ID</th>
@@ -76,27 +98,47 @@
           </thead>
           <tbody>
             <c:forEach var="p" items="${prodotti}">
-              <tr>
-                <td>#<c:out value="${p.id}" /></td>
-                <td><span class="pill"><c:out value="${p.categoria}" /></span></td>
-                <td>
+              <tr class="js-product-row"
+                  data-search="<c:out value='${p.nome} ${p.marca} ${p.sku}' />">
+                <td data-label="ID">#<c:out value="${p.id}" /></td>
+                <td data-label="Categoria"><span class="pill"><c:out value="${p.categoria}" /></span></td>
+                <td data-label="Nome / Marca">
                   <strong><c:out value="${p.nome}" /></strong><br>
                   <span style="font-size: 0.8rem; color: var(--text-secondary);"><c:out value="${p.marca}" /></span>
                 </td>
-                <td><c:out value="${p.prezzo}" /> &euro;</td>
-                <td><c:out value="${p.disponibilita}" /></td>
-                <td>
+                <td data-label="Prezzo"><c:out value="${p.prezzo}" /> &euro;</td>
+                <td data-label="Disponibilità"><c:out value="${p.disponibilita}" /></td>
+                <td data-label="SKU / Stock">
                   <span style="font-size: 0.8rem;"><c:out value="${empty p.sku ? '-' : p.sku}" /></span><br>
-                  <span style="font-size: 0.78rem; color: var(--text-secondary);">Stock: <c:out value="${p.quantitaStock}" /></span>
+                  <c:choose>
+                    <c:when test="${p.quantitaStock == 0}">
+                      <span class="pill pill-danger">Stock: 0</span>
+                    </c:when>
+                    <c:when test="${p.quantitaStock <= 5}">
+                      <span class="pill pill-warning">Stock basso: <c:out value="${p.quantitaStock}" /></span>
+                    </c:when>
+                    <c:otherwise>
+                      <span style="font-size: 0.78rem; color: var(--text-secondary);">Stock: <c:out value="${p.quantitaStock}" /></span>
+                    </c:otherwise>
+                  </c:choose>
                 </td>
-                <td>
+                <td data-label="Stato">
                   <span class="pill ${p.attivo ? '' : 'pill-muted'}">${p.attivo ? 'Attivo' : 'Disattivo'}</span>
                 </td>
-                <td>
+                <td data-label="Azioni" class="actions-column">
                   <div class="actions-cell">
-                    <a class="btn btn-secondary" href="${pageContext.request.contextPath}/admin/prodotti/modifica?id=${p.id}">Modifica</a>
+                    <a class="btn btn-secondary"
+                       href="${pageContext.request.contextPath}/admin/prodotti/modifica?id=${p.id}${empty categoriaSelezionata ? '' : '&categoria='.concat(categoriaSelezionata)}">Modifica</a>
+                    <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/toggle">
+                      <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+                      <input type="hidden" name="categoriaFiltro" value="<c:out value='${categoriaSelezionata}' />">
+                      <input type="hidden" name="id" value="${p.id}">
+                      <input type="hidden" name="attivo" value="${!p.attivo}">
+                      <button type="submit" class="btn btn-secondary">${p.attivo ? 'Disattiva' : 'Attiva'}</button>
+                    </form>
                     <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/elimina" class="js-delete-form">
                       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+                      <input type="hidden" name="categoriaFiltro" value="<c:out value='${categoriaSelezionata}' />">
                       <input type="hidden" name="id" value="${p.id}">
                       <button type="button" class="btn btn-danger js-open-delete-modal"
                               data-nome="<c:out value='${p.nome}' />">Elimina</button>
@@ -107,7 +149,7 @@
             </c:forEach>
             <c:if test="${empty prodotti}">
               <tr>
-                <td colspan="8" style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                <td colspan="8" class="empty-row">
                   Nessun prodotto presente per il filtro selezionato.
                 </td>
               </tr>
@@ -122,9 +164,12 @@
     <div class="modal-dialog">
       <h2 id="delete-modal-title">Conferma eliminazione</h2>
       <p id="delete-modal-text">Vuoi eliminare definitivamente questo prodotto dal database?</p>
+      <p style="margin-top: 0.6rem; font-size: 0.84rem;">
+        Suggerimento: per nascondere temporaneamente un articolo preservando il riordino dallo storico ordini, puoi usare il pulsante <strong>Disattiva</strong>.
+      </p>
       <div class="form-actions">
         <button type="button" class="btn btn-secondary" id="delete-modal-cancel">Annulla</button>
-        <button type="button" class="btn btn-danger" id="delete-modal-confirm">Elimina</button>
+        <button type="button" class="btn btn-danger" id="delete-modal-confirm">Elimina definitivamente</button>
       </div>
     </div>
   </div>
@@ -135,6 +180,9 @@
       var textEl = document.getElementById('delete-modal-text');
       var cancelBtn = document.getElementById('delete-modal-cancel');
       var confirmBtn = document.getElementById('delete-modal-confirm');
+      var searchInput = document.getElementById('admin-search');
+      var countEl = document.getElementById('admin-count');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('.js-product-row'));
       var pendingForm = null;
 
       function closeModal() {
@@ -165,6 +213,20 @@
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
       });
+
+      if (searchInput && countEl) {
+        searchInput.addEventListener('input', function () {
+          var q = (searchInput.value || '').toLowerCase().trim();
+          var visible = 0;
+          rows.forEach(function (row) {
+            var haystack = (row.getAttribute('data-search') || '').toLowerCase();
+            var match = !q || haystack.indexOf(q) !== -1;
+            row.style.display = match ? '' : 'none';
+            if (match) visible++;
+          });
+          countEl.textContent = visible + ' prodotti';
+        });
+      }
     })();
   </script>
 </body>
