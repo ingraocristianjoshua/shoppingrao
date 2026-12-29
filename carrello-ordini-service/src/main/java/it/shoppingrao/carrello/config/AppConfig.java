@@ -8,6 +8,10 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
 
+/**
+ * Configura il RestTemplate usato per chiamare le API XML del Servizio 2 (archivio prodotti)
+ * con base URL esterno e timeout espliciti.
+ */
 @Configuration
 public class AppConfig {
 

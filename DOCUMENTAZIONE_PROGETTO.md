@@ -89,7 +89,7 @@ Pensato **già per la futura multi-utenza con login (Rilascio 3)**:
 ### API REST XML del Servizio 1 (`http://localhost:8080`)
 | Metodo | Endpoint | Descrizione | Risposta |
 |---|---|---|---|
-| `GET` | `/api/carrello` | Legge gli articoli del carrello dal DB | `200` XML `<carrello>` |
+| `GET` | `/api/carrello[?sync=true\|false]` | Legge il carrello dal DB; con `sync=true` (default) riallinea prezzi e disponibilità dal Servizio 2 (avvisi negli header `X-Carrello-Avvisi` / `X-Carrello-Non-Disponibili`, body XML conforme a `carrello.xsd`) | `200` XML `<carrello>` |
 | `POST` | `/api/carrello` (`idProdotto`, `quantita`) | Interroga Servizio 2, verifica disponibilità, salva/incrementa su DB | `200` XML `<carrello>` |
 | `PUT` | `/api/carrello/{idProdotto}?quantita=N` | Aggiorna la quantità (1–99) | `200` XML `<carrello>` |
 | `DELETE` | `/api/carrello/{idProdotto}` | Rimuove il prodotto dal carrello | `200` XML `<carrello>` |

@@ -1,6 +1,7 @@
 package it.shoppingrao.carrello.controller;
 
 import it.shoppingrao.carrello.dto.CarrelloElementoDto;
+import it.shoppingrao.carrello.dto.CarrelloSyncResult;
 import it.shoppingrao.carrello.service.CarrelloService;
 import it.shoppingrao.carrello.xml.XmlSerializerService;
 import org.springframework.http.MediaType;
@@ -14,7 +15,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Controller REST per la gestione persistente del carrello.
@@ -33,13 +37,38 @@ public class CarrelloController {
         this.xmlSerializerService = xmlSerializerService;
     }
 
-    /** GET /api/carrello -> legge gli articoli del carrello dal DB in formato XML. */
+    /**
+     * GET /api/carrello[?sync=true|false] -> legge gli articoli del carrello dal DB in XML.
+     * Con sync=true (default) riallinea prezzi e disponibilità sul Servizio 2 e segnala eventuali
+     * variazioni negli header X-Carrello-Avvisi e X-Carrello-Non-Disponibili lasciando il body
+     * pienamente conforme a carrello.xsd.
+     */
     @GetMapping
-    public ResponseEntity<String> getCarrello() {
-        List<CarrelloElementoDto> elementi = carrelloService.getElementiCarrello();
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_XML)
-                .body(xmlSerializerService.serializeCarrello(elementi));
+    public ResponseEntity<String> getCarrello(@RequestParam(defaultValue = "true") boolean sync) {
+        if (!sync) {
+            List<CarrelloElementoDto> elementi = carrelloService.getElementiCarrello();
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_XML)
+                    .body(xmlSerializerService.serializeCarrello(elementi));
+        }
+
+        CarrelloSyncResult result = carrelloService.getElementiCarrelloSincronizzati();
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_XML);
+
+        if (!result.avvisi().isEmpty()) {
+            // Sostituisce '+' con '%20' perché il client decodifica l'header con decodeURIComponent()
+            String encodedAvvisi = URLEncoder.encode(String.join(" | ", result.avvisi()), StandardCharsets.UTF_8)
+                    .replace("+", "%20");
+            response.header("X-Carrello-Avvisi", encodedAvvisi);
+        }
+        if (!result.idsNonDisponibili().isEmpty()) {
+            String ids = result.idsNonDisponibili().stream()
+                    .map(String::valueOf)
+                    .collect(Collectors.joining(","));
+            response.header("X-Carrello-Non-Disponibili", ids);
+        }
+        return response.body(xmlSerializerService.serializeCarrello(result.elementi()));
     }
 
     /** POST /api/carrello -> aggiunge un prodotto (recuperando i dati dal Servizio 2 via API XML). */

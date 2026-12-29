@@ -8,6 +8,7 @@
  */
 
 var elementiCarrello = [];
+var prodottiNonDisponibili = {};
 var azioneModaleInAttesa = null;
 var richiesteInCorso = {};
 
@@ -100,8 +101,10 @@ function caricaCarrelloDalServer() {
     url: CARRELLO_API_URL,
     dataType: 'xml',
     cache: false,
-    success: function (xmlDoc) {
+    success: function (xmlDoc, _textStatus, xhr) {
       elementiCarrello = estraiElementiCarrello(xmlDoc);
+      prodottiNonDisponibili = estraiIdsNonDisponibili(xhr);
+      mostraBannerAvvisi(estraiAvvisiSync(xhr));
       renderizzaCarrello();
       aggiornaTotali();
     },
@@ -133,6 +136,46 @@ function estraiElementiCarrello(xmlDoc) {
   return items;
 }
 
+// Legge gli avvisi operativi dagli header HTTP per mantenere il body XML conforme a carrello.xsd
+function estraiAvvisiSync(xhr) {
+  if (!xhr || typeof xhr.getResponseHeader !== 'function') return [];
+  var raw = xhr.getResponseHeader('X-Carrello-Avvisi');
+  if (!raw) return [];
+  var decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch (e) {
+    // Fallback al testo originale se non URL-encoded
+  }
+  return decoded.split(' | ').map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function estraiIdsNonDisponibili(xhr) {
+  var map = {};
+  if (!xhr || typeof xhr.getResponseHeader !== 'function') return map;
+  var raw = xhr.getResponseHeader('X-Carrello-Non-Disponibili');
+  if (!raw) return map;
+  raw.split(',').forEach(function (id) {
+    var trimmed = id.trim();
+    if (trimmed) map[trimmed] = true;
+  });
+  return map;
+}
+
+function mostraBannerAvvisi(avvisi) {
+  var $banner = $('#banner-avvisi-carrello');
+  if (!avvisi || avvisi.length === 0) {
+    $banner.hide().empty();
+    return;
+  }
+  var html = '<strong>Aggiornamenti dal catalogo:</strong><ul>';
+  avvisi.forEach(function (msg) {
+    html += '<li>' + escapeHtml(msg) + '</li>';
+  });
+  html += '</ul>';
+  $banner.html(html).show();
+}
+
 function renderizzaCarrello() {
   var $tbody = $('#corpo-tabella-carrello');
   $tbody.empty();
@@ -148,16 +191,25 @@ function renderizzaCarrello() {
 
   $.each(elementiCarrello, function (index, item) {
     var totaleParziale = item.prezzoUnitario * item.quantita;
-    var plusDisabled = item.quantita >= 99 ? ' disabled' : '';
+    var isNonDisponibile = !!prodottiNonDisponibili[String(item.idProdotto)];
+    var rowClass = isNonDisponibile ? ' class="cart-row-unavailable"' : '';
+    var minusDisabled = isNonDisponibile ? ' disabled' : '';
+    var inputDisabled = isNonDisponibile ? ' disabled' : '';
+    var plusDisabled = (isNonDisponibile || item.quantita >= 99) ? ' disabled' : '';
+    var applyDisabled = isNonDisponibile ? ' disabled' : '';
+    var badgeHtml = isNonDisponibile
+      ? '<div class="cart-item-status"><span class="badge-availability badge-nondisponibile">Non disponibile</span></div>'
+      : '';
 
     var rigaHtml =
-      '<tr id="riga-carrello-' + escapeHtml(item.idProdotto) + '">' +
+      '<tr id="riga-carrello-' + escapeHtml(item.idProdotto) + '"' + rowClass + '>' +
       '  <td data-label="Prodotto">' +
       '    <div class="cart-product-cell">' +
       '      <img src="' + escapeHtml(item.immagine) + '" alt="' + escapeHtml(item.nome) + '" class="cart-item-img">' +
       '      <div>' +
       '        <div class="cart-item-title">' + escapeHtml(item.nome) + '</div>' +
       '        <div class="cart-item-id">ID: #' + escapeHtml(item.idProdotto) + '</div>' +
+      badgeHtml +
       '      </div>' +
       '    </div>' +
       '  </td>' +
@@ -167,11 +219,11 @@ function renderizzaCarrello() {
       '  <td data-label="Quantità">' +
       '    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">' +
       '      <div class="qty-controller">' +
-      '        <button type="button" class="qty-btn js-qty-minus" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', -1)" title="Diminuisci quantità">&minus;</button>' +
-      '        <input type="number" id="input-qty-' + escapeHtml(item.idProdotto) + '" data-id-prodotto="' + escapeHtml(item.idProdotto) + '" class="qty-input" value="' + item.quantita + '" min="1" max="99">' +
+      '        <button type="button" class="qty-btn js-qty-minus" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', -1)" title="Diminuisci quantità"' + minusDisabled + '>&minus;</button>' +
+      '        <input type="number" id="input-qty-' + escapeHtml(item.idProdotto) + '" data-id-prodotto="' + escapeHtml(item.idProdotto) + '" class="qty-input" value="' + item.quantita + '" min="1" max="99"' + inputDisabled + '>' +
       '        <button type="button" class="qty-btn js-qty-plus" onclick="cambiaQuantitaDelta(\'' + escapeHtml(item.idProdotto) + '\', 1)" title="Aumenta quantità"' + plusDisabled + '>&plus;</button>' +
       '      </div>' +
-      '      <button type="button" class="btn-update-qty js-qty-apply" onclick="confermaModificaQuantitaInput(\'' + escapeHtml(item.idProdotto) + '\')" title="Applica nuova quantità">' +
+      '      <button type="button" class="btn-update-qty js-qty-apply" onclick="confermaModificaQuantitaInput(\'' + escapeHtml(item.idProdotto) + '\')" title="Applica nuova quantità"' + applyDisabled + '>' +
       '        Aggiorna quantità' +
       '      </button>' +
       '    </div>' +
@@ -278,12 +330,14 @@ function rimuoviProdotto(idProdotto) {
     url: CARRELLO_API_URL + '/' + encodeURIComponent(idProdotto),
     dataType: 'xml',
     success: function (xmlDoc) {
+      delete prodottiNonDisponibili[String(idProdotto)];
       elementiCarrello = estraiElementiCarrello(xmlDoc);
       aggiornaTotali();
 
       $('#riga-carrello-' + idProdotto).fadeOut(220, function () {
         $(this).remove();
         if (elementiCarrello.length === 0) {
+          mostraBannerAvvisi([]);
           mostraCarrelloVuoto();
         }
       });
@@ -302,6 +356,8 @@ function svuotaCarrello() {
     dataType: 'xml',
     success: function () {
       elementiCarrello = [];
+      prodottiNonDisponibili = {};
+      mostraBannerAvvisi([]);
       aggiornaTotali();
       mostraCarrelloVuoto();
       mostraToast('Carrello svuotato.', 'success');

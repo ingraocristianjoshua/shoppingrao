@@ -3,8 +3,10 @@ package it.shoppingrao.carrello.service;
 import it.shoppingrao.carrello.client.CatalogoProdottiPort;
 import it.shoppingrao.carrello.client.ProdottoEsternoDto;
 import it.shoppingrao.carrello.dto.CarrelloElementoDto;
+import it.shoppingrao.carrello.dto.CarrelloSyncResult;
 import it.shoppingrao.carrello.exception.RichiestaNonValidaException;
 import it.shoppingrao.carrello.exception.RisorsaNonTrovataException;
+import it.shoppingrao.carrello.exception.ServizioEsternoException;
 import it.shoppingrao.carrello.model.CarrelloElemento;
 import it.shoppingrao.carrello.model.Utente;
 import it.shoppingrao.carrello.repository.CarrelloElementoRepository;
@@ -161,5 +163,99 @@ class CarrelloServiceTest {
     @Test
     void rimuoviProdotto_nonPresente_lanciaNotFound() {
         assertThrows(RisorsaNonTrovataException.class, () -> carrelloService.rimuoviProdotto(999L));
+    }
+
+    @Test
+    void getElementiCarrelloSincronizzati_riallineaPrezzoNomeEImmagine() {
+        CarrelloElemento esistente = new CarrelloElemento();
+        esistente.setUtente(guest);
+        esistente.setIdProdotto(1L);
+        esistente.setNome("Vecchio nome");
+        esistente.setPrezzoUnitario(new BigDecimal("100.00"));
+        esistente.setImmagine("immagini/vecchia.png");
+        esistente.setQuantita(2);
+        store.put(1L, esistente);
+
+        catalogo.put(1L, new ProdottoEsternoDto(
+                1L, "Nuovo nome", new BigDecimal("89.90"), "immagini/nuova.png", "Disponibile"));
+
+        CarrelloSyncResult result = carrelloService.getElementiCarrelloSincronizzati();
+
+        assertEquals(1, result.elementi().size());
+        assertEquals("Nuovo nome", result.elementi().get(0).nome());
+        assertEquals(new BigDecimal("89.90"), result.elementi().get(0).prezzoUnitario());
+        assertEquals("immagini/nuova.png", result.elementi().get(0).immagine());
+        assertEquals(new BigDecimal("89.90"), store.get(1L).getPrezzoUnitario());
+        assertTrue(result.idsNonDisponibili().isEmpty());
+        assertEquals(1, result.avvisi().size());
+        assertTrue(result.avvisi().get(0).contains("100.00 €"));
+        assertTrue(result.avvisi().get(0).contains("89.90 €"));
+    }
+
+    @Test
+    void getElementiCarrelloSincronizzati_segnalaNonDisponibileERimossoSenzaEliminarli() {
+        CarrelloElemento esaurito = new CarrelloElemento();
+        esaurito.setUtente(guest);
+        esaurito.setIdProdotto(2L);
+        esaurito.setNome("Prodotto Esaurito");
+        esaurito.setPrezzoUnitario(new BigDecimal("20.00"));
+        esaurito.setQuantita(1);
+        store.put(2L, esaurito);
+
+        CarrelloElemento rimosso = new CarrelloElemento();
+        rimosso.setUtente(guest);
+        rimosso.setIdProdotto(3L);
+        rimosso.setNome("Prodotto Rimosso");
+        rimosso.setPrezzoUnitario(new BigDecimal("30.00"));
+        rimosso.setQuantita(1);
+        store.put(3L, rimosso);
+
+        catalogo.put(2L, new ProdottoEsternoDto(
+                2L, "Prodotto Esaurito", new BigDecimal("25.00"), "immagini/x.png", "Non disponibile"));
+
+        CarrelloSyncResult result = carrelloService.getElementiCarrelloSincronizzati();
+
+        assertEquals(2, result.elementi().size());
+        assertEquals(new BigDecimal("25.00"), store.get(2L).getPrezzoUnitario());
+        assertTrue(result.idsNonDisponibili().contains(2L));
+        assertTrue(result.idsNonDisponibili().contains(3L));
+        assertEquals(2, result.avvisi().size());
+    }
+
+    @Test
+    void getElementiCarrelloSincronizzati_servizioEsternoNonRaggiungibile_degradaADatiLocali() {
+        CarrelloElemento esistente = new CarrelloElemento();
+        esistente.setUtente(guest);
+        esistente.setIdProdotto(7L);
+        esistente.setNome("Prodotto Locale");
+        esistente.setPrezzoUnitario(new BigDecimal("49.00"));
+        esistente.setQuantita(1);
+        store.put(7L, esistente);
+
+        CarrelloElementoRepository repoProxy = (CarrelloElementoRepository) Proxy.newProxyInstance(
+                CarrelloElementoRepository.class.getClassLoader(),
+                new Class<?>[]{CarrelloElementoRepository.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "findByUtenteIdOrderByIdAsc" -> new ArrayList<>(store.values());
+                    default -> throw new UnsupportedOperationException(method.getName());
+                }
+        );
+        UtenteService utenteServiceStub = new UtenteService(null) {
+            @Override
+            public Utente getUtenteCorrente() {
+                return guest;
+            }
+        };
+        CatalogoProdottiPort offlinePort = id -> {
+            throw new ServizioEsternoException("Archivio offline");
+        };
+        CarrelloService serviceOffline = new CarrelloService(repoProxy, utenteServiceStub, offlinePort);
+
+        CarrelloSyncResult result = serviceOffline.getElementiCarrelloSincronizzati();
+
+        assertEquals(1, result.elementi().size());
+        assertEquals(new BigDecimal("49.00"), result.elementi().get(0).prezzoUnitario());
+        assertTrue(result.idsNonDisponibili().isEmpty());
+        assertEquals(1, result.avvisi().size());
     }
 }

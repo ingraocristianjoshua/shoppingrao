@@ -113,12 +113,13 @@ function aggiungiArticoloAlCarrello(idProdotto, nome, onComplete) {
 }
 
 /**
- * Sincronizza il contatore articoli del carrello nell'header leggendo XML da /api/carrello
+ * Sincronizza il contatore articoli del carrello nell'header leggendo XML da /api/carrello?sync=false
+ * (solo DB locale, senza chiamare il Servizio 2 per ogni caricamento di catalogo/ordini).
  */
 function aggiornaBadgeCarrelloDaServer() {
   $.ajax({
     type: 'GET',
-    url: CARRELLO_API_URL,
+    url: CARRELLO_API_URL + '?sync=false',
     dataType: 'xml',
     cache: false,
     success: function (xmlDoc) {

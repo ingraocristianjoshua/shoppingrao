@@ -64,8 +64,8 @@ VALUES
 -- Ordini storici di esempio per testare subito la pagina "Ordini Precedenti"
 INSERT IGNORE INTO ordini (id, utente_id, data_ordine, stato, totale_complessivo, note)
 VALUES
-(1, 1, NOW() - INTERVAL 5 DAY, 'CONSEGNATO', 77.50, 'Ordine storico #1'),
-(2, 1, NOW() - INTERVAL 2 DAY, 'SPEDITO', 539.99, 'Ordine storico #2');
+(1, 1, NOW() - INTERVAL 5 DAY, 'CONFERMATO', 77.50, 'Ordine storico #1'),
+(2, 1, NOW() - INTERVAL 2 DAY, 'CONFERMATO', 539.99, 'Ordine storico #2');
 
 INSERT IGNORE INTO ordine_elementi (ordine_id, id_prodotto, nome, prezzo_unitario, quantita, immagine)
 VALUES

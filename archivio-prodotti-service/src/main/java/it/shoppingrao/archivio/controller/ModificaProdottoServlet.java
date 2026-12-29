@@ -123,6 +123,7 @@ public class ModificaProdottoServlet extends HttpServlet {
         }
     }
 
+    // Converte il timestamp nascosto nel form usato per l'optimistic locking su data_aggiornamento
     private LocalDateTime parseVersione(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;

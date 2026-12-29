@@ -28,6 +28,7 @@ public interface OrdineRepository extends JpaRepository<Ordine, Long> {
             """)
     List<OrdineRiepilogoDto> findRiepiloghiByUtenteId(@Param("utenteId") Long utenteId);
 
+    // Carica testata e righe dell'ordine in una sola query evitando problemi di lazy loading
     @EntityGraph(attributePaths = "elementi")
     Optional<Ordine> findByIdAndUtenteId(Long id, Long utenteId);
 }

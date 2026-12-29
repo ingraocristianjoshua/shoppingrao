@@ -93,6 +93,7 @@ final class AdminRequestHelper {
     }
 
     static String messaggioErroreDatabase(SQLException e) {
+        // MySQL: errorCode 1062 / SQLState 23000 indicano violazione di vincolo UNIQUE (es. SKU duplicato)
         if (e.getErrorCode() == 1062 || "23000".equals(e.getSQLState())) {
             return "Valore duplicato (es. SKU già assegnato a un altro prodotto).";
         }

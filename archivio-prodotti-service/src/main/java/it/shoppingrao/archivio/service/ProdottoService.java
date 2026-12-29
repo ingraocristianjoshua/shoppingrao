@@ -47,6 +47,9 @@ public class ProdottoService {
         return prodottoDao.findRandomByCategoria(cat, limit);
     }
 
+    /**
+     * Restituisce tutti i prodotti attivi di ogni categoria per GET /api/prodotti senza filtri.
+     */
     public List<Prodotto> getTuttiProdottiPubblici() throws SQLException {
         return prodottoDao.findAll(null).stream()
                 .filter(Prodotto::isAttivo)
