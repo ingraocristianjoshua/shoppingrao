@@ -1,20 +1,27 @@
 package it.shoppingrao.carrello.exception;
 
 import it.shoppingrao.carrello.xml.XmlSerializerService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.util.Map;
 
 /**
  * Gestore centralizzato delle eccezioni REST del Servizio 1.
- * Restituisce sempre una risposta XML strutturata (<errore><codice>...</codice><messaggio>...</messaggio></errore>)
- * con il relativo codice di stato HTTP (400, 404, 503, 500).
+ * Restituisce XML (<errore>) per gli endpoint carrello/ordini e JSON per auth/profilo/admin.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -27,37 +34,72 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(RichiestaNonValidaException.class)
-    public ResponseEntity<String> handleBadRequest(RichiestaNonValidaException ex) {
-        return buildXmlError(HttpStatus.BAD_REQUEST, "BAD_REQUEST", ex.getMessage());
+    public ResponseEntity<?> handleBadRequest(RichiestaNonValidaException ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.BAD_REQUEST, "BAD_REQUEST", ex.getMessage());
     }
 
-    @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<String> handleParamErrors(Exception ex) {
-        return buildXmlError(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER",
-                "Parametri della richiesta non validi o mancanti.");
+    @ExceptionHandler(ConflittoRisorsaException.class)
+    public ResponseEntity<?> handleConflict(ConflittoRisorsaException ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.CONFLICT, "CONFLICT", ex.getMessage());
+    }
+
+    @ExceptionHandler({
+            MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class,
+            HttpMessageNotReadableException.class
+    })
+    public ResponseEntity<?> handleParamErrors(Exception ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.BAD_REQUEST, "INVALID_PARAMETER",
+                "Parametri o corpo della richiesta non validi o mancanti.");
     }
 
     @ExceptionHandler(RisorsaNonTrovataException.class)
-    public ResponseEntity<String> handleNotFound(RisorsaNonTrovataException ex) {
-        return buildXmlError(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage());
+    public ResponseEntity<?> handleNotFound(RisorsaNonTrovataException ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<?> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", ex.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<?> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.FORBIDDEN, "FORBIDDEN", ex.getMessage());
     }
 
     @ExceptionHandler(ServizioEsternoException.class)
-    public ResponseEntity<String> handleExternalService(ServizioEsternoException ex) {
+    public ResponseEntity<?> handleExternalService(ServizioEsternoException ex, HttpServletRequest request) {
         log.warn("Errore comunicazione verso Servizio 2 (archivio prodotti): {}", ex.getMessage());
-        return buildXmlError(HttpStatus.SERVICE_UNAVAILABLE, "ARCHIVIO_UNAVAILABLE", ex.getMessage());
+        return buildError(request, HttpStatus.SERVICE_UNAVAILABLE, "ARCHIVIO_UNAVAILABLE", ex.getMessage());
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<?> handleNoResourceFound(NoResourceFoundException ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.NOT_FOUND, "NOT_FOUND", "Risorsa non trovata.");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<?> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        return buildError(request, HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "Metodo HTTP non supportato.");
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<String> handleGeneric(Exception ex) {
+    public ResponseEntity<?> handleGeneric(Exception ex, HttpServletRequest request) {
         log.error("Errore interno non gestito", ex);
-        return buildXmlError(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
+        return buildError(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                 "Errore interno durante l'elaborazione della richiesta.");
     }
 
-    private ResponseEntity<String> buildXmlError(HttpStatus status, String code, String message) {
+    private ResponseEntity<?> buildError(HttpServletRequest request, HttpStatus status, String code, String message) {
+        String uri = request != null ? request.getRequestURI() : "";
+        if (uri.startsWith("/api/carrello") || uri.startsWith("/api/ordini")) {
+            return ResponseEntity.status(status)
+                    .contentType(MediaType.APPLICATION_XML)
+                    .body(xmlSerializerService.serializeErrore(code, message));
+        }
         return ResponseEntity.status(status)
-                .contentType(MediaType.APPLICATION_XML)
-                .body(xmlSerializerService.serializeErrore(code, message));
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("codice", code, "messaggio", message != null ? message : ""));
     }
 }

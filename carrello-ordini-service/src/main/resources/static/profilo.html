@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shoppingrao.it - Il mio Profilo</title>
+  <link rel="icon" type="image/png" href="immagini/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=9.8">
+</head>
+<body>
+
+  <header class="main-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" title="shoppingrao.it - Torna al catalogo">
+        <div class="brand-icon">
+          <img src="immagini/logo.png" alt="Logo shoppingrao.it" class="brand-logo-img" width="38" height="38">
+        </div>
+        <div class="brand-text">
+          <h1>shoppingrao<span class="brand-tld">.it</span></h1>
+          <p>Profilo Personale</p>
+        </div>
+      </a>
+
+      <nav class="header-nav" aria-label="Navigazione profilo">
+        <a href="index.html" class="back-link">&larr; Torna al catalogo</a>
+        <a href="ordini.html" class="orders-link-btn" title="Visualizza storico ordini precedenti">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            <line x1="9" y1="12" x2="15" y2="12"></line>
+            <line x1="9" y1="16" x2="13" y2="16"></line>
+          </svg>
+          <span>Ordini precedenti</span>
+        </a>
+        <a href="carrello.html" class="cart-link-btn" title="Vai alla pagina del carrello">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span>Carrello</span>
+          <span class="cart-badge" id="badge-carrello" aria-label="Numero articoli nel carrello">0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="profile-card" aria-label="Gestione profilo personale">
+      <h2 class="auth-title">Il mio Profilo</h2>
+      <p class="auth-subtitle">Consulta e aggiorna i tuoi dati personali.</p>
+
+      <div id="profilo-error" class="form-error-box" role="alert" style="display: none;"></div>
+      <div id="profilo-success" class="form-success-box" role="status" style="display: none;"></div>
+
+      <form id="profilo-form">
+        <div class="form-group">
+          <label for="prof-username" class="form-label">Username</label>
+          <input type="text" id="prof-username" class="form-input" disabled>
+        </div>
+
+        <div class="form-group">
+          <label for="prof-ruolo" class="form-label">Ruolo / Stato</label>
+          <input type="text" id="prof-ruolo" class="form-input" disabled>
+        </div>
+
+        <div class="form-group">
+          <label for="prof-nome" class="form-label">Nome completo</label>
+          <input type="text" id="prof-nome" class="form-input" required maxlength="160">
+        </div>
+
+        <div class="form-group">
+          <label for="prof-email" class="form-label">Email</label>
+          <input type="email" id="prof-email" class="form-input" required maxlength="160">
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-hairline); margin: 1.5rem 0;">
+
+        <div class="form-group">
+          <label for="prof-pwd-attuale" class="form-label">Password attuale (necessaria solo per cambiare password)</label>
+          <input type="password" id="prof-pwd-attuale" class="form-input" autocomplete="current-password" placeholder="Lascia vuoto per non modificare">
+        </div>
+
+        <div class="form-group">
+          <label for="prof-pwd-nuova" class="form-label">Nuova password (minimo 6 caratteri)</label>
+          <input type="password" id="prof-pwd-nuova" class="form-input" minlength="6" autocomplete="new-password" placeholder="Lascia vuoto per non modificare">
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btn-salva-profilo" style="margin-top: 0.5rem;">
+          Salva modifiche
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="main-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>shoppingrao.it</strong> &mdash; Tutti i diritti riservati.</p>
+    </div>
+  </footer>
+
+  <script src="js/jquery.min.js"></script>
+  <script src="js/common.js?v=9.8"></script>
+  <script src="js/profilo.js?v=9.7"></script>
+</body>
+</html>

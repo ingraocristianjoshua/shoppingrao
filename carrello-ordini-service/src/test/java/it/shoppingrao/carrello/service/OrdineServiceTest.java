@@ -74,7 +74,7 @@ class OrdineServiceTest {
                 }
         );
 
-        UtenteService utenteServiceStub = new UtenteService(null) {
+        UtenteService utenteServiceStub = new UtenteService(null, null, null, null, null) {
             @Override
             public Utente getUtenteCorrente() {
                 return guest;

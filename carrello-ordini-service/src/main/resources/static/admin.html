@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shoppingrao.it - Amministrazione Utenti</title>
+  <link rel="icon" type="image/png" href="immagini/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=9.8">
+</head>
+<body>
+
+  <header class="main-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" title="shoppingrao.it - Torna al catalogo">
+        <div class="brand-icon">
+          <img src="immagini/logo.png" alt="Logo shoppingrao.it" class="brand-logo-img" width="38" height="38">
+        </div>
+        <div class="brand-text">
+          <h1>shoppingrao<span class="brand-tld">.it</span></h1>
+          <p>Area Amministratore</p>
+        </div>
+      </a>
+
+      <nav class="header-nav" aria-label="Navigazione amministratore">
+        <a href="index.html" class="back-link">&larr; Torna al catalogo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="cart-page-header">
+      <div class="cart-title-wrapper">
+        <h2 class="page-title">Gestione Utenti Ordinari</h2>
+        <p id="contatore-utenti-admin">Caricamento elenco utenti...</p>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn btn-secondary" id="btn-aggiorna-utenti">Aggiorna</button>
+      </div>
+    </div>
+
+    <div id="admin-error" class="form-error-box" role="alert" style="display: none;"></div>
+
+    <div class="admin-table-card" id="admin-table-wrapper">
+      <table class="admin-table" aria-label="Elenco account ordinari">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Username</th>
+            <th scope="col">Nome Completo</th>
+            <th scope="col">Email</th>
+            <th scope="col">Stato</th>
+            <th scope="col">Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="admin-utenti-tbody">
+        </tbody>
+      </table>
+    </div>
+
+    <div id="admin-nessun-utente" class="message-box" style="display: none;">
+      <h3>Nessun utente ordinario registrato</h3>
+      <p>Quando nuovi utenti si registreranno sulla piattaforma, compariranno in questa tabella.</p>
+    </div>
+  </main>
+
+  <div
+    id="modale-conferma-admin"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-admin-titolo"
+    style="display: none;"
+  >
+    <div class="modal-dialog" style="max-width: 460px;">
+      <div class="modal-header">
+        <h2 id="modal-admin-titolo">Elimina account</h2>
+        <button type="button" class="modal-close-btn" id="btn-chiudi-modale-admin" aria-label="Chiudi finestra" title="Chiudi (Esc)">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div style="padding: 1.5rem 1.75rem;">
+        <p id="modal-admin-testo" style="color: var(--text-secondary); font-size: 0.96rem;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-annulla-admin">Annulla</button>
+        <button type="button" class="btn btn-danger" id="btn-conferma-admin">Elimina</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="main-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>shoppingrao.it</strong> &mdash; Tutti i diritti riservati.</p>
+    </div>
+  </footer>
+
+  <script src="js/jquery.min.js"></script>
+  <script src="js/common.js?v=9.8"></script>
+  <script src="js/admin.js?v=9.7"></script>
+</body>
+</html>

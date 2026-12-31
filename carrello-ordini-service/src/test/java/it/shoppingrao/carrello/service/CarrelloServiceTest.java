@@ -65,7 +65,7 @@ class CarrelloServiceTest {
                 }
         );
 
-        UtenteService utenteServiceStub = new UtenteService(null) {
+        UtenteService utenteServiceStub = new UtenteService(null, null, null, null, null) {
             @Override
             public Utente getUtenteCorrente() {
                 return guest;
@@ -240,7 +240,7 @@ class CarrelloServiceTest {
                     default -> throw new UnsupportedOperationException(method.getName());
                 }
         );
-        UtenteService utenteServiceStub = new UtenteService(null) {
+        UtenteService utenteServiceStub = new UtenteService(null, null, null, null, null) {
             @Override
             public Utente getUtenteCorrente() {
                 return guest;

@@ -9,6 +9,11 @@
 var ARCHIVIO_API_BASE = 'http://localhost:8081/archivio-prodotti/api/prodotti';
 var CARRELLO_API_URL = '/api/carrello';
 var ORDINI_API_URL = '/api/ordini';
+var AUTH_API_BASE = '/api/auth';
+var PROFILO_API_URL = '/api/profilo';
+var ADMIN_UTENTI_API_URL = '/api/admin/utenti';
+var utenteAutenticatoCorrente = null;
+var redirectAuthInCorso = false;
 
 function escapeHtml(text) {
   if (text === null || text === undefined) return '';
@@ -24,11 +29,20 @@ function escapeHtml(text) {
  * Estrae il messaggio di errore da una risposta XML <errore><messaggio>...</messaggio></errore>
  */
 function estraiMessaggioErroreXml(xhr, fallbackMsg) {
+  if (xhr && xhr.responseJSON && xhr.responseJSON.messaggio) {
+    return xhr.responseJSON.messaggio;
+  }
   if (xhr && xhr.responseXML) {
     var msgXml = $(xhr.responseXML).find('messaggio').text().trim();
     if (msgXml) return msgXml;
   }
   if (xhr && xhr.responseText) {
+    try {
+      var jsonParsed = JSON.parse(xhr.responseText);
+      if (jsonParsed && jsonParsed.messaggio) return jsonParsed.messaggio;
+    } catch (eJson) {
+      // Non JSON: prova XML
+    }
     try {
       var parsed = $.parseXML(xhr.responseText);
       var msg = $(parsed).find('messaggio').text().trim();
@@ -105,6 +119,14 @@ function aggiungiArticoloAlCarrello(idProdotto, nome, onComplete) {
       if (typeof onComplete === 'function') onComplete(true);
     },
     error: function (xhr) {
+      if (xhr && xhr.status === 401) {
+        mostraToast('Effettua il login per aggiungere prodotti al carrello.', 'error');
+        setTimeout(function () {
+          window.location.href = 'login.html';
+        }, 900);
+        if (typeof onComplete === 'function') onComplete(false);
+        return;
+      }
       var msg = estraiMessaggioErroreXml(xhr, 'Impossibile aggiungere il prodotto al carrello.');
       mostraToast(msg, 'error');
       if (typeof onComplete === 'function') onComplete(false);
@@ -114,9 +136,14 @@ function aggiungiArticoloAlCarrello(idProdotto, nome, onComplete) {
 
 /**
  * Sincronizza il contatore articoli del carrello nell'header leggendo XML da /api/carrello?sync=false
- * (solo DB locale, senza chiamare il Servizio 2 per ogni caricamento di catalogo/ordini).
+ * solo se l'utente è autenticato.
  */
 function aggiornaBadgeCarrelloDaServer() {
+  if ($('#badge-carrello').length === 0) return;
+  if (!utenteAutenticatoCorrente) {
+    $('#badge-carrello').text('0');
+    return;
+  }
   $.ajax({
     type: 'GET',
     url: CARRELLO_API_URL + '?sync=false',
@@ -130,3 +157,88 @@ function aggiornaBadgeCarrelloDaServer() {
     }
   });
 }
+
+function aggiornaHeaderAuth(utente) {
+  var $nav = $('.header-nav');
+  if ($nav.length === 0) return;
+
+  $nav.find('.js-auth-nav-item').remove();
+  var $reservedStatic = $nav.find('.orders-link-btn:not(.js-auth-nav-item), .cart-link-btn:not(.js-auth-nav-item)');
+
+  if (utente && utente.authenticated) {
+    $reservedStatic.show();
+    if (utente.ruolo === 'ADMIN') {
+      $nav.append(
+        '<a href="admin.html" class="orders-link-btn js-auth-nav-item" title="Area Amministrazione Utenti">' +
+        '<span>Area Admin</span></a>'
+      );
+    }
+    $nav.append(
+      '<a href="profilo.html" class="nav-user-pill js-auth-nav-item" title="Gestisci il tuo profilo">' +
+      '<span>' + escapeHtml(utente.username) + '</span></a>'
+    );
+    $nav.append(
+      '<button type="button" class="nav-logout-btn js-auth-nav-item" id="btn-logout-header">Esci</button>'
+    );
+  } else {
+    $reservedStatic.hide();
+    $nav.append(
+      '<a href="login.html" class="orders-link-btn js-auth-nav-item">Accedi</a>'
+    );
+    $nav.append(
+      '<a href="register.html" class="cart-link-btn js-auth-nav-item">Registrati</a>'
+    );
+  }
+}
+
+function eseguiLogout() {
+  $.ajax({
+    type: 'POST',
+    url: AUTH_API_BASE + '/logout',
+    success: function () {
+      window.location.href = 'index.html';
+    },
+    error: function () {
+      window.location.href = 'index.html';
+    }
+  });
+}
+
+$(document).ready(function () {
+  $(document).on('click', '#btn-logout-header', function () {
+    eseguiLogout();
+  });
+
+  $(document).ajaxError(function (_event, xhr, settings) {
+    if (!xhr || xhr.status !== 401 || redirectAuthInCorso) return;
+    var url = settings && settings.url ? String(settings.url) : '';
+    var method = settings && settings.type ? String(settings.type).toUpperCase() : 'GET';
+    if (url.indexOf('/api/') !== 0) return;
+    if (url.indexOf('/api/auth/login') === 0 || url.indexOf('/api/auth/me') === 0) return;
+    if (url.indexOf('/api/carrello') === 0 && method === 'POST') return;
+
+    redirectAuthInCorso = true;
+    mostraToast(estraiMessaggioErroreXml(xhr, 'Sessione scaduta o account non attivo.'), 'error');
+    setTimeout(function () {
+      window.location.href = 'login.html';
+    }, 900);
+  });
+
+  $.ajax({
+    type: 'GET',
+    url: AUTH_API_BASE + '/me',
+    dataType: 'json',
+    cache: false,
+    success: function (data) {
+      utenteAutenticatoCorrente = (data && data.authenticated) ? data : null;
+      aggiornaHeaderAuth(utenteAutenticatoCorrente);
+      aggiornaBadgeCarrelloDaServer();
+      $(document).trigger('auth:loaded', [utenteAutenticatoCorrente]);
+    },
+    error: function () {
+      utenteAutenticatoCorrente = null;
+      aggiornaHeaderAuth(null);
+      $(document).trigger('auth:loaded', [null]);
+    }
+  });
+});

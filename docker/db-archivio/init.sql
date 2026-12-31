@@ -3,6 +3,9 @@
 -- Completamente indipendente dal database carrello/ordini.
 -- ============================================================================
 
+SET NAMES utf8mb4;
+SET CHARACTER SET utf8mb4;
+
 CREATE TABLE IF NOT EXISTS prodotti (
     id                 BIGINT         NOT NULL AUTO_INCREMENT PRIMARY KEY,
     categoria          VARCHAR(50)    NOT NULL,

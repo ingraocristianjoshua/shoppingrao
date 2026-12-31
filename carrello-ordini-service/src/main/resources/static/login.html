@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shoppingrao.it - Accedi</title>
+  <link rel="icon" type="image/png" href="immagini/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=9.8">
+</head>
+<body>
+
+  <header class="main-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" title="shoppingrao.it - Torna al catalogo">
+        <div class="brand-icon">
+          <img src="immagini/logo.png" alt="Logo shoppingrao.it" class="brand-logo-img" width="38" height="38">
+        </div>
+        <div class="brand-text">
+          <h1>shoppingrao<span class="brand-tld">.it</span></h1>
+          <p>Accesso Account</p>
+        </div>
+      </a>
+
+      <nav class="header-nav" aria-label="Navigazione accesso">
+        <a href="index.html" class="back-link">&larr; Torna al catalogo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="auth-card" aria-label="Modulo di accesso">
+      <h2 class="auth-title">Accedi</h2>
+      <p class="auth-subtitle">Inserisci le tue credenziali per gestire carrello, ordini e profilo.</p>
+
+      <div id="auth-error" class="form-error-box" role="alert" style="display: none;"></div>
+      <div id="auth-success" class="form-success-box" role="status" style="display: none;"></div>
+
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-username" class="form-label">Username</label>
+          <input type="text" id="login-username" class="form-input" required autocomplete="username" placeholder="Es. mario.rossi">
+        </div>
+
+        <div class="form-group">
+          <label for="login-password" class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-input" required autocomplete="current-password" placeholder="Inserisci la password">
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btn-login-submit" style="width: 100%; margin-top: 0.5rem;">
+          Accedi
+        </button>
+      </form>
+
+      <div class="auth-footer-links">
+        Non hai ancora un account? <a href="register.html">Registrati ora</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="main-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>shoppingrao.it</strong> &mdash; Tutti i diritti riservati.</p>
+    </div>
+  </footer>
+
+  <script src="js/jquery.min.js"></script>
+  <script src="js/common.js?v=9.8"></script>
+  <script src="js/auth.js?v=9.7"></script>
+</body>
+</html>
