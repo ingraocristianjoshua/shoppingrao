@@ -136,11 +136,11 @@ function renderTabellaUtenti(utenti) {
 
     $tbody.append(
       '<tr>' +
-      '<td>#' + u.id + '</td>' +
+      '<td class="id-cell">#' + u.id + '</td>' +
       '<td><strong>' + escapeHtml(u.username) + '</strong></td>' +
       '<td>' + escapeHtml(u.nomeCompleto) + '</td>' +
       '<td>' + escapeHtml(u.email) + '</td>' +
-      '<td>' + statoHtml + '</td>' +
+      '<td class="status-cell">' + statoHtml + '</td>' +
       '<td class="admin-actions-cell">' + toggleBtn + deleteBtn + '</td>' +
       '</tr>'
     );

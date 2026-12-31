@@ -6,7 +6,7 @@
   <title>shoppingrao.it - Catalogo Prodotti</title>
   <link rel="icon" type="image/png" href="immagini/logo.png">
   <!-- Foglio di stile CSS esterno -->
-  <link rel="stylesheet" href="css/style.css?v=9.8">
+  <link rel="stylesheet" href="css/style.css?v=10.4">
 </head>
 <body>
 
@@ -74,12 +74,19 @@
         <div class="control-group">
           <label for="categoria-select" class="control-label">Categoria Prodotti</label>
           <div class="custom-select-wrapper">
-            <select id="categoria-select" class="select-control">
-              <option value="" disabled selected>-- Seleziona una categoria --</option>
+            <svg class="select-leading-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"></path>
+            </svg>
+            <select id="categoria-select" class="select-control has-leading-icon">
+              <option value="" disabled selected>Scegli una categoria</option>
+              <option value="tutte">Tutte le categorie</option>
               <option value="elettronica">Elettronica</option>
               <option value="libri">Libri</option>
               <option value="abbigliamento">Abbigliamento</option>
             </select>
+            <svg class="select-chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            </svg>
           </div>
         </div>
 
@@ -106,12 +113,18 @@
         <div class="control-group">
           <label for="ordinamento-select" class="control-label">Ordinamento</label>
           <div class="custom-select-wrapper">
-            <select id="ordinamento-select" class="select-control">
-              <option value="prezzo-crescente">prezzo crescente</option>
-              <option value="prezzo-decrescente">prezzo decrescente</option>
-              <option value="nome-crescente">nome alfabetico crescente</option>
-              <option value="nome-decrescente">nome alfabetico decrescente</option>
+            <svg class="select-leading-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 15l5 5 5-5M7 9l5-5 5 5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <select id="ordinamento-select" class="select-control has-leading-icon">
+              <option value="prezzo-crescente">Prezzo: crescente</option>
+              <option value="prezzo-decrescente">Prezzo: decrescente</option>
+              <option value="nome-crescente">Nome: A - Z</option>
+              <option value="nome-decrescente">Nome: Z - A</option>
             </select>
+            <svg class="select-chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            </svg>
           </div>
         </div>
 
@@ -227,7 +240,7 @@
        ====================================================================== -->
   <script src="js/jquery.min.js"></script>
   <script src="js/common.js?v=9.8"></script>
-  <script src="js/prodotti.js?v=9.3"></script>
+  <script src="js/prodotti.js?v=10.2"></script>
 
 </body>
 </html>

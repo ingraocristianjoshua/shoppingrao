@@ -330,9 +330,9 @@ body.modal-open {
 
 .controls-row {
   display: grid;
-  grid-template-columns: 240px 1fr 240px;
-  gap: 1.25rem;
-  align-items: center;
+  grid-template-columns: 205px minmax(0, 1fr) 205px;
+  gap: 1.15rem;
+  align-items: end;
 }
 
 .control-group {
@@ -349,7 +349,7 @@ body.modal-open {
   letter-spacing: 0.06em;
 }
 
-/* Select personalizzato con freccia SVG */
+/* Select personalizzato con icona e freccia SVG */
 .custom-select-wrapper {
   position: relative;
   display: flex;
@@ -358,17 +358,44 @@ body.modal-open {
 
 .select-control {
   width: 100%;
+  height: 44px;
+  line-height: 1.25;
+  font-size: 0.875rem;
   appearance: none;
   -webkit-appearance: none;
+  -moz-appearance: none;
   background-color: #ffffff;
+  background-image: none;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
-  padding: 0.65rem 2.2rem 0.65rem 0.95rem;
+  padding: 0 2.05rem 0 0.85rem;
   color: var(--text-primary);
   font-weight: 500;
   box-shadow: var(--shadow-subtle);
   transition: all var(--transition-fast);
   cursor: pointer;
+}
+
+.select-control::picker-icon {
+  display: none;
+}
+
+.select-control::-ms-expand {
+  display: none;
+}
+
+.select-control.has-leading-icon {
+  padding-left: 2.2rem;
+}
+
+.select-control:hover {
+  border-color: rgba(0, 0, 0, 0.2);
+  background-color: #fcfcfe;
+}
+
+.select-control.is-selected {
+  border-color: rgba(0, 113, 227, 0.45);
+  background-color: #ffffff;
 }
 
 .select-control:focus {
@@ -377,17 +404,31 @@ body.modal-open {
   outline: none;
 }
 
-.custom-select-wrapper::after {
-  content: "";
+.select-leading-icon {
   position: absolute;
-  right: 1rem;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--text-secondary);
-  border-bottom: 2px solid var(--text-secondary);
-  transform: rotate(45deg);
+  left: 0.72rem;
+  width: 16px;
+  height: 16px;
+  stroke: var(--accent);
+  stroke-width: 2;
+  fill: none;
   pointer-events: none;
-  margin-top: -3px;
+}
+
+.select-chevron-icon {
+  position: absolute;
+  right: 0.72rem;
+  width: 16px;
+  height: 16px;
+  stroke: var(--text-secondary);
+  stroke-width: 2.2;
+  fill: none;
+  pointer-events: none;
+  transition: transform var(--transition-fast), stroke var(--transition-fast);
+}
+
+.custom-select-wrapper:hover .select-chevron-icon {
+  stroke: var(--text-primary);
 }
 
 /* Casella di Ricerca Live */
@@ -410,7 +451,8 @@ body.modal-open {
 
 .search-input-wrapper .input-control {
   width: 100%;
-  padding: 0.65rem 2.4rem 0.65rem 2.5rem;
+  height: 44px;
+  padding: 0 2.4rem 0 2.5rem;
   background-color: #ffffff;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
@@ -1924,21 +1966,51 @@ select:focus-visible {
 
 .admin-table th,
 .admin-table td {
-  padding: 1rem 1.25rem;
+  padding: 0.95rem 1.15rem;
   border-bottom: 1px solid var(--border-hairline);
   font-size: 0.92rem;
+  vertical-align: middle;
 }
 
 .admin-table th {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--text-secondary);
   background-color: var(--bg-studio-pedestal);
+  white-space: nowrap;
+}
+
+.admin-table .col-actions-header {
+  text-align: right;
+}
+
+.admin-table .id-cell {
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-table .status-cell {
+  white-space: nowrap;
 }
 
 .admin-table tr:last-child td {
   border-bottom: none;
+}
+
+.profile-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .profile-meta-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .status-pill-active {
@@ -1979,6 +2051,9 @@ select:focus-visible {
 
 .admin-actions-cell {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }

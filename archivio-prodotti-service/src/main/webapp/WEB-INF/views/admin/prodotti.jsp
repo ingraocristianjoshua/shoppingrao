@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gestione Archivio Prodotti - Admin</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css?v=2.1">
 </head>
 <body>
   <header class="topbar">
@@ -52,7 +52,7 @@
     </c:if>
 
     <div class="card">
-      <div class="toolbar">
+      <div class="page-header-row">
         <div>
           <h1>Catalogo Prodotti</h1>
           <p class="subtitle" style="margin-bottom: 0;">
@@ -60,26 +60,42 @@
             Carica, modifica, attiva/disattiva o elimina gli articoli serviti via XML.
           </p>
         </div>
+        <a href="${pageContext.request.contextPath}/admin/prodotti/nuovo${empty categoriaSelezionata ? '' : '?categoria='.concat(categoriaSelezionata)}" class="btn btn-primary">+ Nuovo Prodotto</a>
+      </div>
 
-        <div class="filter-form">
-          <div class="admin-search-field">
-            <svg class="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle>
-              <path d="m20 20-4-4"></path>
+      <div class="controls-bar">
+        <form method="get" action="${pageContext.request.contextPath}/admin/prodotti" class="category-filter-form">
+          <div class="custom-select-wrapper">
+            <svg class="select-leading-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"></path>
             </svg>
-            <input type="search" id="admin-search" class="admin-search-input" placeholder="Cerca nome, marca o SKU..."
-                   aria-label="Cerca prodotti per nome, marca o SKU" autocomplete="off">
-          </div>
-          <form method="get" action="${pageContext.request.contextPath}/admin/prodotti" style="display:flex; gap:0.5rem;">
-            <select name="categoria" onchange="this.form.submit()">
+            <select name="categoria"
+                    class="select-control has-leading-icon ${not empty categoriaSelezionata ? 'is-selected' : ''}"
+                    aria-label="Filtra per categoria"
+                    onchange="this.form.submit()">
               <option value="">Tutte le categorie</option>
               <option value="elettronica" ${categoriaSelezionata == 'elettronica' ? 'selected' : ''}>Elettronica</option>
               <option value="libri" ${categoriaSelezionata == 'libri' ? 'selected' : ''}>Libri</option>
               <option value="abbigliamento" ${categoriaSelezionata == 'abbigliamento' ? 'selected' : ''}>Abbigliamento</option>
             </select>
-          </form>
-          <a href="${pageContext.request.contextPath}/admin/prodotti/nuovo${empty categoriaSelezionata ? '' : '?categoria='.concat(categoriaSelezionata)}" class="btn btn-primary">+ Nuovo Prodotto</a>
+            <svg class="select-chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            </svg>
+          </div>
+        </form>
+
+        <div class="admin-search-field">
+          <svg class="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-4-4"></path>
+          </svg>
+          <input type="search" id="admin-search" class="admin-search-input" placeholder="Cerca per nome, marca o SKU..."
+                 aria-label="Cerca prodotti per nome, marca o SKU" autocomplete="off">
         </div>
+
+        <c:if test="${not empty categoriaSelezionata}">
+          <a href="${pageContext.request.contextPath}/admin/prodotti" class="btn btn-secondary btn-reset">Reset</a>
+        </c:if>
       </div>
 
       <div class="table-wrap">
@@ -88,42 +104,54 @@
             <tr>
               <th>ID</th>
               <th>Categoria</th>
-              <th>Nome / Marca</th>
+              <th>Prodotto</th>
               <th>Prezzo</th>
               <th>Disponibilità</th>
-              <th>SKU / Stock (Interni)</th>
+              <th>SKU / Stock</th>
               <th>Stato</th>
-              <th>Azioni</th>
+              <th class="col-actions-header">Azioni</th>
             </tr>
           </thead>
           <tbody>
             <c:forEach var="p" items="${prodotti}">
               <tr class="js-product-row"
                   data-search="<c:out value='${p.nome} ${p.marca} ${p.sku}' />">
-                <td data-label="ID">#<c:out value="${p.id}" /></td>
-                <td data-label="Categoria"><span class="pill"><c:out value="${p.categoria}" /></span></td>
-                <td data-label="Nome / Marca">
-                  <strong><c:out value="${p.nome}" /></strong><br>
-                  <span style="font-size: 0.8rem; color: var(--text-secondary);"><c:out value="${p.marca}" /></span>
+                <td data-label="ID" class="id-cell">#<c:out value="${p.id}" /></td>
+                <td data-label="Categoria"><span class="pill pill-category"><c:out value="${p.categoria}" /></span></td>
+                <td data-label="Prodotto">
+                  <span class="product-title"><c:out value="${p.nome}" /></span>
+                  <span class="product-brand"><c:out value="${p.marca}" /></span>
                 </td>
-                <td data-label="Prezzo"><c:out value="${p.prezzo}" /> &euro;</td>
-                <td data-label="Disponibilità"><c:out value="${p.disponibilita}" /></td>
-                <td data-label="SKU / Stock">
-                  <span style="font-size: 0.8rem;"><c:out value="${empty p.sku ? '-' : p.sku}" /></span><br>
+                <td data-label="Prezzo" class="price-cell"><c:out value="${p.prezzo}" /> &euro;</td>
+                <td data-label="Disponibilità">
                   <c:choose>
-                    <c:when test="${p.quantitaStock == 0}">
-                      <span class="pill pill-danger">Stock: 0</span>
+                    <c:when test="${p.disponibilita == 'Non disponibile'}">
+                      <span class="pill avail-out"><c:out value="${p.disponibilita}" /></span>
                     </c:when>
-                    <c:when test="${p.quantitaStock <= 5}">
-                      <span class="pill pill-warning">Stock basso: <c:out value="${p.quantitaStock}" /></span>
+                    <c:when test="${p.disponibilita == 'In esaurimento'}">
+                      <span class="pill avail-low"><c:out value="${p.disponibilita}" /></span>
                     </c:when>
                     <c:otherwise>
-                      <span style="font-size: 0.78rem; color: var(--text-secondary);">Stock: <c:out value="${p.quantitaStock}" /></span>
+                      <span class="pill avail-ok"><c:out value="${p.disponibilita}" /></span>
+                    </c:otherwise>
+                  </c:choose>
+                </td>
+                <td data-label="SKU / Stock">
+                  <span class="sku-code"><c:out value="${empty p.sku ? '-' : p.sku}" /></span>
+                  <c:choose>
+                    <c:when test="${p.quantitaStock == 0}">
+                      <span class="stock-meta"><span class="pill pill-danger">Stock: 0</span></span>
+                    </c:when>
+                    <c:when test="${p.quantitaStock <= 5}">
+                      <span class="stock-meta"><span class="pill pill-warning">Stock basso: <c:out value="${p.quantitaStock}" /></span></span>
+                    </c:when>
+                    <c:otherwise>
+                      <span class="stock-meta">Stock: <c:out value="${p.quantitaStock}" /></span>
                     </c:otherwise>
                   </c:choose>
                 </td>
                 <td data-label="Stato">
-                  <span class="pill ${p.attivo ? '' : 'pill-muted'}">${p.attivo ? 'Attivo' : 'Disattivo'}</span>
+                  <span class="pill ${p.attivo ? 'pill-active' : 'pill-muted'}">${p.attivo ? 'Attivo' : 'Disattivo'}</span>
                 </td>
                 <td data-label="Azioni" class="actions-column">
                   <div class="actions-cell">

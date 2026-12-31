@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nuovo Prodotto - Admin</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/admin.css?v=2.1">
 </head>
 <body>
   <header class="topbar">

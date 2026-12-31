@@ -24,6 +24,8 @@ function inizializzaEventi() {
     var valoreSelezionato = $(this).val();
     if (!valoreSelezionato) return;
 
+    $('#categoria-select').addClass('is-selected');
+
     var urlXml = determinaFileXml(valoreSelezionato);
     caricaProdottiCategoria(urlXml);
   });
@@ -87,6 +89,9 @@ function inizializzaEventi() {
  */
 function determinaFileXml(categoriaVal) {
   var val = String(categoriaVal || '').toLowerCase().trim();
+  if (val === 'tutte') {
+    return ARCHIVIO_API_BASE;
+  }
   return ARCHIVIO_API_BASE + '?categoria=' + encodeURIComponent(val);
 }
 

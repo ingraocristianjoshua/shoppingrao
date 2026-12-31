@@ -7,11 +7,19 @@
   </div>
   <div class="form-group">
     <label for="categoria">Categoria *</label>
-    <select id="categoria" name="categoria" required>
-      <option value="elettronica" ${prodotto.categoria == 'elettronica' ? 'selected' : ''}>Elettronica</option>
-      <option value="libri" ${prodotto.categoria == 'libri' ? 'selected' : ''}>Libri</option>
-      <option value="abbigliamento" ${prodotto.categoria == 'abbigliamento' ? 'selected' : ''}>Abbigliamento</option>
-    </select>
+    <div class="custom-select-wrapper">
+      <svg class="select-leading-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"></path>
+      </svg>
+      <select id="categoria" name="categoria" class="select-control has-leading-icon" required>
+        <option value="elettronica" ${prodotto.categoria == 'elettronica' ? 'selected' : ''}>Elettronica</option>
+        <option value="libri" ${prodotto.categoria == 'libri' ? 'selected' : ''}>Libri</option>
+        <option value="abbigliamento" ${prodotto.categoria == 'abbigliamento' ? 'selected' : ''}>Abbigliamento</option>
+      </select>
+      <svg class="select-chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      </svg>
+    </div>
   </div>
 
   <div class="form-group">
@@ -36,11 +44,16 @@
 
   <div class="form-group">
     <label for="disponibilita">Disponibilità *</label>
-    <select id="disponibilita" name="disponibilita" required>
-      <option value="Disponibile" ${prodotto.disponibilita == 'Disponibile' ? 'selected' : ''}>Disponibile</option>
-      <option value="In esaurimento" ${prodotto.disponibilita == 'In esaurimento' ? 'selected' : ''}>In esaurimento</option>
-      <option value="Non disponibile" ${prodotto.disponibilita == 'Non disponibile' ? 'selected' : ''}>Non disponibile</option>
-    </select>
+    <div class="custom-select-wrapper">
+      <select id="disponibilita" name="disponibilita" class="select-control" required>
+        <option value="Disponibile" ${prodotto.disponibilita == 'Disponibile' ? 'selected' : ''}>Disponibile</option>
+        <option value="In esaurimento" ${prodotto.disponibilita == 'In esaurimento' ? 'selected' : ''}>In esaurimento</option>
+        <option value="Non disponibile" ${prodotto.disponibilita == 'Non disponibile' ? 'selected' : ''}>Non disponibile</option>
+      </select>
+      <svg class="select-chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      </svg>
+    </div>
   </div>
 
   <div class="form-group full">
