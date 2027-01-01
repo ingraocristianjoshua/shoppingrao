@@ -24,10 +24,34 @@ function inizializzaEventi() {
     var valoreSelezionato = $(this).val();
     if (!valoreSelezionato) return;
 
+    var limit = leggiLimiteProdotti();
+    if (limit === false) return;
+
     $('#categoria-select').addClass('is-selected');
 
-    var urlXml = determinaFileXml(valoreSelezionato);
+    var urlXml = determinaFileXml(valoreSelezionato, limit);
     caricaProdottiCategoria(urlXml);
+  });
+
+  // Limite libero numero massimo di prodotti casuali (1..50, vuoto = default server)
+  $('#limite-prodotti-input').on('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      var raw = String($(this).val() || '').trim();
+      $(this).data('lastCommitted', raw);
+      applicaLimiteDaInput(true);
+    }
+  });
+
+  $('#limite-prodotti-input').on('change', function () {
+    var raw = String($(this).val() || '').trim();
+    var lastCommitted = $(this).data('lastCommitted');
+    if (lastCommitted !== undefined && raw === lastCommitted) {
+      $(this).removeData('lastCommitted');
+      return;
+    }
+    $(this).removeData('lastCommitted');
+    applicaLimiteDaInput(false);
   });
 
   // Ricerca in tempo reale e pulsante svuotamento rapido
@@ -44,6 +68,7 @@ function inizializzaEventi() {
 
   // Ordinamento client-side
   $('#ordinamento-select').on('change', function () {
+    $(this).toggleClass('is-selected', $(this).val() !== 'casuale');
     applicaFiltriEOrdinamento();
   });
 
@@ -85,14 +110,49 @@ function inizializzaEventi() {
 }
 
 /**
+ * Legge e valida il limite massimo libero (1..50) inserito dall'utente.
+ * Ritorna: null se vuoto (usa default server), intero 1..50 se valido, false se non valido.
+ */
+function leggiLimiteProdotti() {
+  var raw = String($('#limite-prodotti-input').val() || '').trim();
+  if (raw === '') {
+    return null;
+  }
+  if (!/^\d+$/.test(raw)) {
+    mostraToast('Inserisci un numero intero compreso tra 1 e 50.', 'error');
+    return false;
+  }
+  var parsed = parseInt(raw, 10);
+  if (parsed < 1 || parsed > 50) {
+    mostraToast('Inserisci un numero intero compreso tra 1 e 50.', 'error');
+    return false;
+  }
+  return parsed;
+}
+
+function applicaLimiteDaInput(_forceReload) {
+  var limit = leggiLimiteProdotti();
+  $('#limite-prodotti-input').toggleClass('is-selected', limit !== null && limit !== false);
+  if (limit === false) {
+    return;
+  }
+  var categoria = $('#categoria-select').val();
+  if (categoria) {
+    caricaProdottiCategoria(determinaFileXml(categoria, limit));
+  }
+}
+
+/**
  * Determina l'URL dell'endpoint XML del Servizio 2 (Archivio Prodotti Jakarta EE)
  */
-function determinaFileXml(categoriaVal) {
+function determinaFileXml(categoriaVal, limit) {
   var val = String(categoriaVal || '').toLowerCase().trim();
+  var hasLimit = limit !== null && limit !== undefined;
   if (val === 'tutte') {
-    return ARCHIVIO_API_BASE;
+    return hasLimit ? ARCHIVIO_API_BASE + '?limit=' + encodeURIComponent(limit) : ARCHIVIO_API_BASE;
   }
-  return ARCHIVIO_API_BASE + '?categoria=' + encodeURIComponent(val);
+  return ARCHIVIO_API_BASE + '?categoria=' + encodeURIComponent(val)
+    + (hasLimit ? '&limit=' + encodeURIComponent(limit) : '');
 }
 
 /**
@@ -101,6 +161,7 @@ function determinaFileXml(categoriaVal) {
 function caricaProdottiCategoria(urlApiXml) {
   $('#campo-ricerca').val('');
   $('#btn-svuota-ricerca').hide();
+  $('#ordinamento-select').val('casuale').removeClass('is-selected');
   erroreCaricamentoCatalogo = false;
 
   $('#griglia-prodotti').html(
@@ -189,20 +250,22 @@ function applicaFiltriEOrdinamento() {
     });
   });
 
-  filtrati.sort(function (a, b) {
-    switch (criterio) {
-      case 'prezzo-crescente':
-        return a.prezzo - b.prezzo;
-      case 'prezzo-decrescente':
-        return b.prezzo - a.prezzo;
-      case 'nome-crescente':
-        return a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' });
-      case 'nome-decrescente':
-        return b.nome.localeCompare(a.nome, 'it', { sensitivity: 'base' });
-      default:
-        return 0;
-    }
-  });
+  if (criterio && criterio !== 'casuale') {
+    filtrati.sort(function (a, b) {
+      switch (criterio) {
+        case 'prezzo-crescente':
+          return a.prezzo - b.prezzo;
+        case 'prezzo-decrescente':
+          return b.prezzo - a.prezzo;
+        case 'nome-crescente':
+          return a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' });
+        case 'nome-decrescente':
+          return b.nome.localeCompare(a.nome, 'it', { sensitivity: 'base' });
+        default:
+          return 0;
+      }
+    });
+  }
 
   visualizzaProdotti(filtrati);
 }

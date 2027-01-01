@@ -20,12 +20,15 @@ import java.util.logging.Logger;
 
 /**
  * API Pubbliche XML (senza autenticazione):
- * - GET /api/prodotti[?limit=N]                       -> tutti i prodotti pubblici XML (N opzionale, 1..50)
- * - GET /api/prodotti?categoria=elettronica[&limit=N] -> elenco casuale per categoria (default api.random.limit=15, 1..50)
+ * - GET /api/prodotti[?limit=N]                       -> elenco casuale su tutte le categorie (default da config.properties: 6, range 1..50)
+ * - GET /api/prodotti?categoria=elettronica[&limit=N] -> elenco casuale per categoria (default da config.properties: 6, range 1..50)
+ * - GET /api/prodotti?q=testo[&categoria=c][&limit=N] -> ricerca testuale deterministica (ORDER BY nome ASC, id ASC)
+ * - GET /api/prodotti/ricerca?q=testo[&categoria=c][&limit=N] -> ricerca testuale deterministica (q obbligatorio)
+ * - GET /api/prodotti/categorie                       -> elenco XML delle categorie attive
  * - GET /api/prodotti/{id}                            -> dettaglio singolo prodotto XML
  *
  * Il pattern "/api/prodotti/*" cattura sia la radice (pathInfo null o "/")
- * sia i percorsi con ID (es. pathInfo = "/3").
+ * sia i sottopercorsi come "/categorie", "/ricerca" o "/{id}".
  */
 @WebServlet("/api/prodotti/*")
 public class ProdottoApiServlet extends HttpServlet {
@@ -33,9 +36,18 @@ public class ProdottoApiServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(ProdottoApiServlet.class.getName());
     private ProdottoService prodottoService;
 
+    public ProdottoApiServlet() {
+    }
+
+    ProdottoApiServlet(ProdottoService prodottoService) {
+        this.prodottoService = prodottoService;
+    }
+
     @Override
     public void init() throws ServletException {
-        this.prodottoService = AppContextListener.getProdottoService(getServletContext());
+        if (this.prodottoService == null) {
+            this.prodottoService = AppContextListener.getProdottoService(getServletContext());
+        }
     }
 
     @Override
@@ -45,9 +57,12 @@ public class ProdottoApiServlet extends HttpServlet {
 
         String pathInfo = req.getPathInfo();
         try {
-            // Distingue tra lista casuale per categoria e dettaglio singolo per ID
             if (pathInfo == null || "/".equals(pathInfo)) {
                 gestisciElencoProdotti(req, resp);
+            } else if ("/categorie".equals(pathInfo)) {
+                gestisciCategorie(resp);
+            } else if ("/ricerca".equals(pathInfo)) {
+                gestisciRicercaProdotti(req, resp);
             } else {
                 gestisciSingoloProdotto(pathInfo, resp);
             }
@@ -67,24 +82,48 @@ public class ProdottoApiServlet extends HttpServlet {
 
     private void gestisciElencoProdotti(HttpServletRequest req, HttpServletResponse resp)
             throws SQLException, IOException {
+        String q = req.getParameter("q");
         String categoria = req.getParameter("categoria");
         Integer limit = parseLimit(req.getParameter("limit"));
+        String categoriaXml = risolviEtichettaCategoriaXml(categoria);
         List<Prodotto> prodotti;
-        String categoriaXml;
-        if (categoria == null || categoria.isBlank()) {
-            prodotti = prodottoService.getTuttiProdottiPubblici();
-            if (limit != null) {
-                prodotti = prodotti.stream().limit(limit).toList();
-            }
-            categoriaXml = "tutte";
+
+        if (q != null && !q.isBlank()) {
+            prodotti = prodottoService.cercaProdottiPubblici(q, categoria, limit);
+        } else if (categoria == null || categoria.isBlank() || "tutte".equalsIgnoreCase(categoria.trim())) {
+            prodotti = prodottoService.getProdottiCasuali(limit);
         } else {
             prodotti = prodottoService.getProdottiCasualiPerCategoria(categoria, limit);
-            categoriaXml = categoria.trim().toLowerCase();
         }
 
         String xml = XmlResponseBuilder.buildProdottiCategoriaXml(categoriaXml, prodotti);
         resp.setStatus(HttpServletResponse.SC_OK);
         resp.getWriter().write(xml);
+    }
+
+    private void gestisciRicercaProdotti(HttpServletRequest req, HttpServletResponse resp)
+            throws SQLException, IOException {
+        String q = req.getParameter("q");
+        String categoria = req.getParameter("categoria");
+        Integer limit = parseLimit(req.getParameter("limit"));
+        List<Prodotto> prodotti = prodottoService.cercaProdottiPubblici(q, categoria, limit);
+        String xml = XmlResponseBuilder.buildProdottiCategoriaXml(risolviEtichettaCategoriaXml(categoria), prodotti);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().write(xml);
+    }
+
+    private void gestisciCategorie(HttpServletResponse resp) throws SQLException, IOException {
+        List<String> categorie = prodottoService.getCategoriePubbliche();
+        String xml = XmlResponseBuilder.buildCategorieXml(categorie);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.getWriter().write(xml);
+    }
+
+    private String risolviEtichettaCategoriaXml(String categoria) {
+        if (categoria == null || categoria.isBlank() || "tutte".equalsIgnoreCase(categoria.trim())) {
+            return "tutte";
+        }
+        return categoria.trim().toLowerCase();
     }
 
     private Integer parseLimit(String limitParam) {

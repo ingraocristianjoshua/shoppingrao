@@ -11,7 +11,13 @@ import java.util.Optional;
  */
 public interface ProdottoDao {
 
+    List<Prodotto> findRandom(int limit) throws SQLException;
+
     List<Prodotto> findRandomByCategoria(String categoria, int limit) throws SQLException;
+
+    List<String> findCategorieAttive() throws SQLException;
+
+    List<Prodotto> searchAttivi(String query, String categoriaFilter, int limit) throws SQLException;
 
     Optional<Prodotto> findById(long id) throws SQLException;
 

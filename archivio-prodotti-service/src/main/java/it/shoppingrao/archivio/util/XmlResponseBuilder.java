@@ -32,6 +32,17 @@ public final class XmlResponseBuilder {
         return sb.toString();
     }
 
+    public static String buildCategorieXml(List<String> categorie) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+        sb.append("<categorie>\n");
+        for (String categoria : categorie) {
+            sb.append("  <categoria>").append(escapeXml(categoria)).append("</categoria>\n");
+        }
+        sb.append("</categorie>");
+        return sb.toString();
+    }
+
     public static String buildErroreXml(String codice, String messaggio) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");

@@ -67,4 +67,18 @@ class XmlResponseBuilderTest {
         assertFalse(xml.contains("SECRET-SKU"));
         assertFalse(xml.contains("Nota privata"));
     }
+
+    @Test
+    void buildCategorieXml_gestiscePopolataVuotaEEscaping() {
+        String xml = XmlResponseBuilder.buildCategorieXml(List.of("abbigliamento", "casa & giardino"));
+        assertTrue(xml.contains("<categorie>"));
+        assertTrue(xml.contains("<categoria>abbigliamento</categoria>"));
+        assertTrue(xml.contains("<categoria>casa &amp; giardino</categoria>"));
+        assertTrue(xml.contains("</categorie>"));
+
+        String emptyXml = XmlResponseBuilder.buildCategorieXml(List.of());
+        assertTrue(emptyXml.contains("<categorie>"));
+        assertTrue(emptyXml.contains("</categorie>"));
+        assertFalse(emptyXml.contains("<categoria>"));
+    }
 }

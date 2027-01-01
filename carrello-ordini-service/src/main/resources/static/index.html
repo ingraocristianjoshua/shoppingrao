@@ -6,7 +6,7 @@
   <title>shoppingrao.it - Catalogo Prodotti</title>
   <link rel="icon" type="image/png" href="immagini/logo.png">
   <!-- Foglio di stile CSS esterno -->
-  <link rel="stylesheet" href="css/style.css?v=10.5">
+  <link rel="stylesheet" href="css/style.css?v=10.6">
 </head>
 <body>
 
@@ -109,6 +109,23 @@
           </div>
         </div>
 
+        <!-- Numero massimo di prodotti casuali da mostrare (valore libero 1..50) -->
+        <div class="control-group">
+          <label for="limite-prodotti-input" class="control-label">Max Prodotti</label>
+          <input
+            type="number"
+            id="limite-prodotti-input"
+            class="input-control limit-input"
+            min="1"
+            max="50"
+            step="1"
+            inputmode="numeric"
+            placeholder="Default (6)"
+            title="Numero massimo di prodotti casuali da caricare (1 - 50). Lascia vuoto per il valore predefinito del server."
+            autocomplete="off"
+          >
+        </div>
+
         <!-- Controllo per l'Ordinamento dei Prodotti (Sezione 3.6) -->
         <div class="control-group">
           <label for="ordinamento-select" class="control-label">Ordinamento</label>
@@ -117,6 +134,7 @@
               <path d="M7 15l5 5 5-5M7 9l5-5 5 5" stroke-linecap="round" stroke-linejoin="round"></path>
             </svg>
             <select id="ordinamento-select" class="select-control has-leading-icon">
+              <option value="casuale" selected>Ordine casuale (predefinito)</option>
               <option value="prezzo-crescente">Prezzo: crescente</option>
               <option value="prezzo-decrescente">Prezzo: decrescente</option>
               <option value="nome-crescente">Nome: A - Z</option>
@@ -240,7 +258,7 @@
        ====================================================================== -->
   <script src="js/jquery.min.js"></script>
   <script src="js/common.js?v=9.8"></script>
-  <script src="js/prodotti.js?v=10.2"></script>
+  <script src="js/prodotti.js?v=10.4"></script>
 
 </body>
 </html>

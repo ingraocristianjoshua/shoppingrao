@@ -33,6 +33,15 @@ public class ProdottoService {
     }
 
     /**
+     * Restituisce un sottoinsieme casuale di prodotti attivi su tutte le categorie.
+     * Se customLimit è nullo o fuori intervallo (1..50), usa il valore in config.properties.
+     */
+    public List<Prodotto> getProdottiCasuali(Integer customLimit) throws SQLException {
+        int limit = resolveLimit(customLimit, AppConfig.getApiRandomLimit());
+        return prodottoDao.findRandom(limit);
+    }
+
+    /**
      * Restituisce un sottoinsieme casuale di prodotti attivi per la categoria richiesta.
      * Se customLimit è nullo o fuori intervallo (1..50), usa il valore in config.properties.
      */
@@ -41,10 +50,40 @@ public class ProdottoService {
         if (!CATEGORIE_VALIDE.contains(cat)) {
             throw new ValidationException("Categoria non valida: '" + categoria + "'. Valori ammessi: elettronica, libri, abbigliamento.");
         }
-        int limit = (customLimit != null && customLimit > 0 && customLimit <= 50)
-                ? customLimit
-                : AppConfig.getApiRandomLimit();
+        int limit = resolveLimit(customLimit, AppConfig.getApiRandomLimit());
         return prodottoDao.findRandomByCategoria(cat, limit);
+    }
+
+    /**
+     * Restituisce le categorie distinte dei prodotti attivi in ordine alfabetico.
+     */
+    public List<String> getCategoriePubbliche() throws SQLException {
+        return prodottoDao.findCategorieAttive();
+    }
+
+    /**
+     * Ricerca testuale case-insensitive sui prodotti attivi con ordinamento deterministico.
+     */
+    public List<Prodotto> cercaProdottiPubblici(String query, String categoria, Integer customLimit) throws SQLException {
+        if (query == null || query.isBlank()) {
+            throw new ValidationException("Il parametro di ricerca 'q' è obbligatorio.");
+        }
+        String trimmed = query.trim();
+        if (trimmed.length() > 100) {
+            throw new ValidationException("Il testo di ricerca non può superare 100 caratteri.");
+        }
+
+        String catFilter = null;
+        if (categoria != null && !categoria.isBlank() && !"tutte".equalsIgnoreCase(categoria.trim())) {
+            String normalized = normalizzaCategoria(categoria);
+            if (!CATEGORIE_VALIDE.contains(normalized)) {
+                throw new ValidationException("Categoria non valida: '" + categoria + "'. Valori ammessi: elettronica, libri, abbigliamento.");
+            }
+            catFilter = normalized;
+        }
+
+        int limit = resolveLimit(customLimit, 50);
+        return prodottoDao.searchAttivi(trimmed, catFilter, limit);
     }
 
     /**
@@ -184,6 +223,12 @@ public class ProdottoService {
             throw new ValidationException(
                     "Con quantità a stock uguale a 0 la disponibilità deve essere impostata su 'Non disponibile'.");
         }
+    }
+
+    private int resolveLimit(Integer customLimit, int defaultLimit) {
+        return (customLimit != null && customLimit > 0 && customLimit <= 50)
+                ? customLimit
+                : defaultLimit;
     }
 
     private String normalizzaCategoria(String categoria) {

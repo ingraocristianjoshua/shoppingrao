@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -139,6 +140,88 @@ class ProdottoServiceTest {
     }
 
     @Test
+    void getProdottiCasuali_escludeDisattiviERispettaLimite() throws SQLException {
+        InMemoryProdottoDao dao = new InMemoryProdottoDao();
+        for (long i = 1; i <= 8; i++) {
+            dao.store.put(i, prodottoValido(i, true));
+        }
+        dao.store.put(9L, prodottoValido(9L, false));
+        ProdottoService service = new ProdottoService(dao);
+
+        List<Prodotto> conLimite = service.getProdottiCasuali(3);
+        assertEquals(3, conLimite.size());
+        assertTrue(conLimite.stream().allMatch(Prodotto::isAttivo));
+
+        List<Prodotto> conDefault = service.getProdottiCasuali(null);
+        assertEquals(6, conDefault.size());
+        assertTrue(conDefault.stream().allMatch(Prodotto::isAttivo));
+    }
+
+    @Test
+    void getCategoriePubbliche_restituisceCategorieDistinteOrdinateAttive() throws SQLException {
+        InMemoryProdottoDao dao = new InMemoryProdottoDao();
+        Prodotto p1 = prodottoValido(1L, true);
+        p1.setCategoria("libri");
+        Prodotto p2 = prodottoValido(2L, true);
+        p2.setCategoria("abbigliamento");
+        Prodotto p3 = prodottoValido(3L, true);
+        p3.setCategoria("libri");
+        Prodotto p4 = prodottoValido(4L, false);
+        p4.setCategoria("elettronica");
+        dao.store.put(1L, p1);
+        dao.store.put(2L, p2);
+        dao.store.put(3L, p3);
+        dao.store.put(4L, p4);
+        ProdottoService service = new ProdottoService(dao);
+
+        assertEquals(List.of("abbigliamento", "libri"), service.getCategoriePubbliche());
+    }
+
+    @Test
+    void cercaProdottiPubblici_ricercaDeterministicaEValidazioni() throws SQLException {
+        InMemoryProdottoDao dao = new InMemoryProdottoDao();
+
+        Prodotto p1 = prodottoValido(1L, true);
+        p1.setNome("Zaino Tech");
+        p1.setDescrizione("Wireless charger incluso");
+        p1.setMarca("Alpha");
+        p1.setCategoria("abbigliamento");
+
+        Prodotto p2 = prodottoValido(2L, true);
+        p2.setNome("Cuffie Studio");
+        p2.setDescrizione("Audio HD");
+        p2.setMarca("WirelessLab");
+        p2.setCategoria("elettronica");
+
+        Prodotto p3 = prodottoValido(3L, false);
+        p3.setNome("Antenna Wireless");
+        p3.setCategoria("elettronica");
+
+        Prodotto p4 = prodottoValido(4L, true);
+        p4.setNome("cuffie studio");
+        p4.setDescrizione("Edizione Wireless");
+        p4.setMarca("Beta");
+        p4.setCategoria("elettronica");
+
+        dao.store.put(1L, p1);
+        dao.store.put(2L, p2);
+        dao.store.put(3L, p3);
+        dao.store.put(4L, p4);
+        ProdottoService service = new ProdottoService(dao);
+
+        List<Prodotto> tutti = service.cercaProdottiPubblici("wireless", null, null);
+        assertEquals(List.of(2L, 4L, 1L), tutti.stream().map(Prodotto::getId).toList());
+
+        List<Prodotto> soloElettronica = service.cercaProdottiPubblici("WIRELESS", "elettronica", 1);
+        assertEquals(List.of(2L), soloElettronica.stream().map(Prodotto::getId).toList());
+
+        assertTrue(service.cercaProdottiPubblici("wireless", "tutte", 50).size() == 3);
+        assertThrows(ValidationException.class, () -> service.cercaProdottiPubblici("   ", null, null));
+        assertThrows(ValidationException.class, () -> service.cercaProdottiPubblici("a".repeat(101), null, null));
+        assertThrows(ValidationException.class, () -> service.cercaProdottiPubblici("wireless", "giocattoli", null));
+    }
+
+    @Test
     void impostaAttivo_aggiornaStatoOGestisceNotFound() throws SQLException {
         InMemoryProdottoDao dao = new InMemoryProdottoDao();
         dao.store.put(1L, prodottoValido(1L, true));
@@ -155,9 +238,42 @@ class ProdottoServiceTest {
         long nextId = 100L;
 
         @Override
+        public List<Prodotto> findRandom(int limit) {
+            return store.values().stream()
+                    .filter(Prodotto::isAttivo)
+                    .limit(limit)
+                    .toList();
+        }
+
+        @Override
         public List<Prodotto> findRandomByCategoria(String categoria, int limit) {
             return store.values().stream()
                     .filter(p -> p.isAttivo() && p.getCategoria().equalsIgnoreCase(categoria))
+                    .limit(limit)
+                    .toList();
+        }
+
+        @Override
+        public List<String> findCategorieAttive() {
+            return store.values().stream()
+                    .filter(Prodotto::isAttivo)
+                    .map(Prodotto::getCategoria)
+                    .distinct()
+                    .sorted()
+                    .toList();
+        }
+
+        @Override
+        public List<Prodotto> searchAttivi(String query, String categoriaFilter, int limit) {
+            String q = query.toLowerCase();
+            return store.values().stream()
+                    .filter(Prodotto::isAttivo)
+                    .filter(p -> categoriaFilter == null || p.getCategoria().equalsIgnoreCase(categoriaFilter))
+                    .filter(p -> p.getNome().toLowerCase().contains(q)
+                            || p.getDescrizione().toLowerCase().contains(q)
+                            || p.getMarca().toLowerCase().contains(q))
+                    .sorted(Comparator.comparing((Prodotto p) -> p.getNome().toLowerCase())
+                            .thenComparingLong(Prodotto::getId))
                     .limit(limit)
                     .toList();
         }

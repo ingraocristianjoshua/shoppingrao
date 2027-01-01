@@ -24,6 +24,24 @@ public class JdbcProdottoDao implements ProdottoDao {
             "sku, quantita_stock, attivo, note_interne, data_creazione, data_aggiornamento";
 
     @Override
+    public List<Prodotto> findRandom(int limit) throws SQLException {
+        String sql = "SELECT " + SELECT_COLS + " FROM prodotti " +
+                     "WHERE attivo = TRUE " +
+                     "ORDER BY RAND() LIMIT ?";
+        List<Prodotto> list = new ArrayList<>();
+        try (Connection conn = DatabaseConnectionManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    @Override
     public List<Prodotto> findRandomByCategoria(String categoria, int limit) throws SQLException {
         String sql = "SELECT " + SELECT_COLS + " FROM prodotti " +
                      "WHERE LOWER(categoria) = LOWER(?) AND attivo = TRUE " +
@@ -33,6 +51,57 @@ public class JdbcProdottoDao implements ProdottoDao {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, categoria);
             ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    @Override
+    public List<String> findCategorieAttive() throws SQLException {
+        String sql = "SELECT DISTINCT categoria FROM prodotti " +
+                     "WHERE attivo = TRUE " +
+                     "ORDER BY categoria ASC";
+        List<String> categorie = new ArrayList<>();
+        try (Connection conn = DatabaseConnectionManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                categorie.add(rs.getString("categoria"));
+            }
+        }
+        return categorie;
+    }
+
+    @Override
+    public List<Prodotto> searchAttivi(String query, String categoriaFilter, int limit) throws SQLException {
+        boolean hasCategoria = categoriaFilter != null && !categoriaFilter.isBlank();
+        String escaped = query.toLowerCase()
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        String pattern = "%" + escaped + "%";
+
+        String sql = "SELECT " + SELECT_COLS + " FROM prodotti " +
+                     "WHERE attivo = TRUE " +
+                     (hasCategoria ? "AND LOWER(categoria) = LOWER(?) " : "") +
+                     "AND (LOWER(nome) LIKE ? ESCAPE '!' OR LOWER(descrizione) LIKE ? ESCAPE '!' OR LOWER(marca) LIKE ? ESCAPE '!') " +
+                     "ORDER BY nome ASC, id ASC " +
+                     "LIMIT ?";
+        List<Prodotto> list = new ArrayList<>();
+        try (Connection conn = DatabaseConnectionManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            int idx = 1;
+            if (hasCategoria) {
+                ps.setString(idx++, categoriaFilter.trim());
+            }
+            ps.setString(idx++, pattern);
+            ps.setString(idx++, pattern);
+            ps.setString(idx++, pattern);
+            ps.setInt(idx, limit);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapRow(rs));
