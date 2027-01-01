@@ -28,6 +28,9 @@ import org.springframework.security.test.context.support.WithSecurityContextTest
 import org.springframework.test.context.TestExecutionListeners;
 import org.springframework.test.context.support.DependencyInjectionTestExecutionListener;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import jakarta.servlet.http.Cookie;
 
 import java.lang.reflect.Proxy;
 import java.time.LocalDateTime;
@@ -37,7 +40,9 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.hamcrest.Matchers.containsString;
@@ -123,6 +128,11 @@ class SecurityAccessTest {
             return new CarrelloService(null, null, null) {
                 @Override
                 public List<CarrelloElementoDto> getElementiCarrello() {
+                    return List.of();
+                }
+
+                @Override
+                public List<CarrelloElementoDto> svuotaCarrello() {
                     return List.of();
                 }
             };
@@ -217,6 +227,42 @@ class SecurityAccessTest {
         mockMvc.perform(get("/carrello.html").session(sessioneScaduta()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login.html?error=disabled"));
+    }
+
+    @Test
+    void primaPagina_consegnaIlCookieCsrfLeggibileDaJavaScript() throws Exception {
+        mockMvc.perform(get("/login.html"))
+                .andExpect(cookie().exists("XSRF-TOKEN"))
+                .andExpect(cookie().httpOnly("XSRF-TOKEN", false));
+    }
+
+    @Test
+    @WithMockUser(username = "mario", roles = "CUSTOMER")
+    void modificaSenzaTokenCsrf_riceve403() throws Exception {
+        mockMvc.perform(delete("/api/carrello"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(containsString("Token di sicurezza")));
+    }
+
+    @Test
+    @WithMockUser(username = "mario", roles = "CUSTOMER")
+    void modificaConTokenCsrfErrato_riceve403() throws Exception {
+        mockMvc.perform(delete("/api/carrello")
+                        .cookie(new Cookie("XSRF-TOKEN", "token-vero"))
+                        .header("X-XSRF-TOKEN", "token-falso"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "mario", roles = "CUSTOMER")
+    void modificaConTokenCsrfDelCookie_vieneAccettata() throws Exception {
+        MvcResult pagina = mockMvc.perform(get("/login.html")).andReturn();
+        Cookie token = pagina.getResponse().getCookie("XSRF-TOKEN");
+
+        mockMvc.perform(delete("/api/carrello")
+                        .cookie(token)
+                        .header("X-XSRF-TOKEN", token.getValue()))
+                .andExpect(status().is2xxSuccessful());
     }
 
     private MockHttpSession sessioneScaduta() {

@@ -119,11 +119,11 @@ Tutte richiedono il login: senza sessione rispondono `401`.
 - **`login.html` e `register.html` + `js/auth.js`**: accesso e registrazione; dopo il login l'admin va su `admin.html`, gli altri sul catalogo.
 - **`profilo.html` + `js/profilo.js`**: consultazione e modifica dei propri dati; username, ruolo e stato sono in sola lettura.
 - **`admin.html` + `js/admin.js`**: elenco utenti con Disabilita/Abilita ed Elimina (con conferma).
-- **`index.html` + `js/prodotti.js`**: catalogo prodotti, selezione categoria via AJAX XML dal Servizio 2 (`8081`), ricerca multi-campo in tempo reale, scelta del numero massimo di prodotti (1–50), ordinamento client-side (4 criteri, oltre all'ordine casuale iniziale), modale dettagli, aggiunta reale al carrello (`POST /api/carrello`) e pulsante **Ordini precedenti** accanto al carrello.
+- **`index.html` + `js/prodotti.js`**: catalogo prodotti, selezione categoria via AJAX XML dal Servizio 2 (`8081`), ricerca multi-campo in tempo reale, ordinamento client-side (4 criteri, oltre all'ordine casuale iniziale), modale dettagli, aggiunta reale al carrello (`POST /api/carrello`) e pulsante **Ordini precedenti** accanto al carrello.
 - **`carrello.html` + `js/carrello.js`**: carica il carrello da `GET /api/carrello`, modifica quantità (`PUT`), rimozione (`DELETE`), checkout reale (`POST /api/ordini/checkout`).
 - **`ordini.html` + `js/ordini.js`**: storico ordini, espansione on-demand dei dettagli via `GET /api/ordini/{id}`, pulsante **Aggiungi al carrello** per riordinare ogni articolo.
 - **`conferma.html` + `js/conferma.js`**: riepilogo numero ordine e totale dopo il checkout.
-- **`js/common.js`**: configurazione endpoint, escaping HTML, parsing XML `<errore>`, toast di notifica non bloccanti, aggiornamento badge carrello, menu dell'utente nell'header e logout.
+- **`js/common.js`**: configurazione endpoint, escaping HTML, parsing XML `<errore>`, toast di notifica non bloccanti, aggiornamento badge carrello, menu dell'utente nell'header, logout e invio del token CSRF.
 
 ### Sicurezza e multi-utenza (Rilascio 3)
 **Registrazione.** `UtenteService.registraUtente` valida i dati, controlla che username ed email siano liberi, cifra la password con BCrypt e imposta **sempre** il ruolo `CUSTOMER`. `RegistrazioneRequest` non ha un campo ruolo: se qualcuno lo aggiunge alla richiesta viene ignorato. La password va da 6 caratteri a 72 byte, il limite di BCrypt.
@@ -139,6 +139,13 @@ Tutte richiedono il login: senza sessione rispondono `401`.
 - Solo `ADMIN`: `/admin.html` e `/api/admin/**`.
 - Tutto il resto richiede il login.
 - Senza login: le API rispondono `401`, le pagine rimandano a `login.html`. Con il ruolo sbagliato: `403`.
+
+**Protezione CSRF.** Impedisce a un altro sito di far partire operazioni a nome di un utente collegato, sfruttando il cookie di sessione che il browser allega da solo.
+1. Spring Security (`CookieCsrfTokenRepository`) consegna al browser un token casuale nel cookie `XSRF-TOKEN`.
+2. `common.js` lo legge e, con `ajaxSend`, lo copia nell'header `X-XSRF-TOKEN` di ogni `POST`, `PUT`, `PATCH` e `DELETE`.
+3. Il server confronta cookie e header: se il token manca o è diverso risponde `403`. Le richieste `GET` non lo richiedono, perché non servono a compiere operazioni.
+
+Un altro sito non può leggere il cookie, quindi non può compilare l'header.
 
 **Separazione dei dati.** Il server non accetta mai un ID utente dal browser: lo ricava dalla sessione con `UtenteService.getUtenteCorrente()`. Gli ordini si cercano con `findByIdAndUtenteId`: chiedere l'ordine di un altro dà `404`, come se non esistesse.
 
@@ -244,5 +251,5 @@ Condividere su OneDrive con **`marco.lacascia@unipa.it`** la sola cartella `shop
 10. **Un utente può diventare admin?** No: registrazione e profilo non accettano il ruolo, e `/api/admin/**` richiede `ROLE_ADMIN` lato server. Nascondere il pulsante "Area Admin" è solo estetica.
 11. **Cosa succede se l'admin disabilita un utente già collegato?** La sua sessione viene chiusa: alla richiesta successiva riceve `401` dalle API, oppure torna al login se apre una pagina.
 12. **Differenza tra `401` e `403`?** `401`: non so chi sei, fai il login. `403`: so chi sei, ma non hai il permesso.
-13. **Perché CSRF è disattivato in Spring Boot?** È una semplificazione: la consegna non lo richiede e il front-end usa chiamate AJAX. È però un limite reale, perché l'autenticazione usa un cookie di sessione: in produzione andrebbe attivato, inviando il token nelle richieste AJAX. Nell'area admin del catalogo il token CSRF c'è.
+13. **Cos'è il CSRF e come lo evitate?** È un attacco in cui un altro sito fa partire una richiesta usando la sessione dell'utente collegato, perché il browser allega il cookie da solo. In Spring Boot ogni richiesta che modifica dati deve avere nell'header `X-XSRF-TOKEN` lo stesso token del cookie `XSRF-TOKEN`: un altro sito non può leggerlo, quindi riceve `403`. Il cookie del token non è `HttpOnly` apposta, perché lo deve leggere `common.js`; quello di sessione sì. Nell'area admin del catalogo il token è invece in un campo nascosto dei form.
 14. **Cos'è un attacco XSS e come lo evitate?** È codice JavaScript inserito in un dato e poi eseguito dal browser di chi apre la pagina. Si evita trasformando i caratteri speciali prima di stamparli: `<c:out>` nelle JSP, `escapeHtml()` in `common.js`.

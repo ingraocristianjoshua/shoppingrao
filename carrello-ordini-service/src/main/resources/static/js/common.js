@@ -15,6 +15,25 @@ var ADMIN_UTENTI_API_URL = '/api/admin/utenti';
 var utenteAutenticatoCorrente = null;
 var redirectAuthInCorso = false;
 
+/**
+ * Protezione CSRF: legge il token dal cookie XSRF-TOKEN impostato da Spring Security.
+ */
+function leggiTokenCsrf() {
+  var match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/**
+ * Allega il token a ogni richiesta che modifica dati verso le API di questo servizio.
+ * Le chiamate al catalogo (altro servizio, sola lettura) non lo ricevono.
+ */
+$(document).ajaxSend(function (_event, xhr, settings) {
+  var metodo = String(settings.type || 'GET').toUpperCase();
+  if (metodo === 'GET' || String(settings.url).indexOf('/api/') !== 0) return;
+  var token = leggiTokenCsrf();
+  if (token) xhr.setRequestHeader('X-XSRF-TOKEN', token);
+});
+
 function escapeHtml(text) {
   if (text === null || text === undefined) return '';
   return String(text)

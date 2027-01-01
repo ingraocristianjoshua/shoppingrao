@@ -24,38 +24,10 @@ function inizializzaEventi() {
     var valoreSelezionato = $(this).val();
     if (!valoreSelezionato) return;
 
-    var limit = leggiLimiteProdotti();
-    if (limit === false) {
-      // Limite non valido: si svuota il campo e si carica comunque la categoria scelta
-      $('#limite-prodotti-input').val('');
-      limit = null;
-    }
-
     $('#categoria-select').addClass('is-selected');
 
-    var urlXml = determinaFileXml(valoreSelezionato, limit);
+    var urlXml = determinaFileXml(valoreSelezionato);
     caricaProdottiCategoria(urlXml);
-  });
-
-  // Limite libero numero massimo di prodotti casuali (1..50, vuoto = default server)
-  $('#limite-prodotti-input').on('keydown', function (e) {
-    if (e.key === 'Enter' || e.keyCode === 13) {
-      e.preventDefault();
-      var raw = String($(this).val() || '').trim();
-      $(this).data('lastCommitted', raw);
-      applicaLimiteDaInput(true);
-    }
-  });
-
-  $('#limite-prodotti-input').on('change', function () {
-    var raw = String($(this).val() || '').trim();
-    var lastCommitted = $(this).data('lastCommitted');
-    if (lastCommitted !== undefined && raw === lastCommitted) {
-      $(this).removeData('lastCommitted');
-      return;
-    }
-    $(this).removeData('lastCommitted');
-    applicaLimiteDaInput(false);
   });
 
   // Ricerca in tempo reale e pulsante svuotamento rapido
@@ -114,49 +86,14 @@ function inizializzaEventi() {
 }
 
 /**
- * Legge e valida il limite massimo libero (1..50) inserito dall'utente.
- * Ritorna: null se vuoto (usa default server), intero 1..50 se valido, false se non valido.
- */
-function leggiLimiteProdotti() {
-  var raw = String($('#limite-prodotti-input').val() || '').trim();
-  if (raw === '') {
-    return null;
-  }
-  if (!/^\d+$/.test(raw)) {
-    mostraToast('Inserisci un numero intero compreso tra 1 e 50.', 'error');
-    return false;
-  }
-  var parsed = parseInt(raw, 10);
-  if (parsed < 1 || parsed > 50) {
-    mostraToast('Inserisci un numero intero compreso tra 1 e 50.', 'error');
-    return false;
-  }
-  return parsed;
-}
-
-function applicaLimiteDaInput(_forceReload) {
-  var limit = leggiLimiteProdotti();
-  $('#limite-prodotti-input').toggleClass('is-selected', limit !== null && limit !== false);
-  if (limit === false) {
-    return;
-  }
-  var categoria = $('#categoria-select').val();
-  if (categoria) {
-    caricaProdottiCategoria(determinaFileXml(categoria, limit));
-  }
-}
-
-/**
  * Determina l'URL dell'endpoint XML del Servizio 2 (Archivio Prodotti Jakarta EE)
  */
-function determinaFileXml(categoriaVal, limit) {
+function determinaFileXml(categoriaVal) {
   var val = String(categoriaVal || '').toLowerCase().trim();
-  var hasLimit = limit !== null && limit !== undefined;
   if (val === 'tutte') {
-    return hasLimit ? ARCHIVIO_API_BASE + '?limit=' + encodeURIComponent(limit) : ARCHIVIO_API_BASE;
+    return ARCHIVIO_API_BASE;
   }
-  return ARCHIVIO_API_BASE + '?categoria=' + encodeURIComponent(val)
-    + (hasLimit ? '&limit=' + encodeURIComponent(limit) : '');
+  return ARCHIVIO_API_BASE + '?categoria=' + encodeURIComponent(val);
 }
 
 /**
@@ -278,7 +215,9 @@ function visualizzaProdotti(prodotti) {
   var $griglia = $('#griglia-prodotti');
   $griglia.empty();
 
-  $('#contatore-prodotti').text(prodotti.length + ' prodotti visualizzati');
+  $('#contatore-prodotti').text(
+    prodotti.length === 1 ? '1 prodotto visualizzato' : prodotti.length + ' prodotti visualizzati'
+  );
 
   if (prodotti.length === 0) {
     $('#nessun-risultato').show();
