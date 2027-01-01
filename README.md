@@ -20,7 +20,6 @@ shoppingrao/
 ├── carrello-ordini-service/        # Servizio 1: Spring Boot + Spring Security + JPA
 │   ├── pom.xml
 │   └── src/main/
-├── consegna-assignment3/           # Pacchetto pulito pronto per OneDrive (src/main + pom.xml + script DB + istruzioni)
 └── static/                         # Front-end originale del Primo Rilascio (preservato)
 ```
 

@@ -119,7 +119,7 @@ Tutte richiedono il login: senza sessione rispondono `401`.
 - **`login.html` e `register.html` + `js/auth.js`**: accesso e registrazione; dopo il login l'admin va su `admin.html`, gli altri sul catalogo.
 - **`profilo.html` + `js/profilo.js`**: consultazione e modifica dei propri dati; username, ruolo e stato sono in sola lettura.
 - **`admin.html` + `js/admin.js`**: elenco utenti con Disabilita/Abilita ed Elimina (con conferma).
-- **`index.html` + `js/prodotti.js`**: catalogo prodotti, selezione categoria via AJAX XML dal Servizio 2 (`8081`), ricerca multi-campo in tempo reale, ordinamento client-side (4 criteri), modale dettagli, aggiunta reale al carrello (`POST /api/carrello`) e pulsante **Ordini precedenti** accanto al carrello.
+- **`index.html` + `js/prodotti.js`**: catalogo prodotti, selezione categoria via AJAX XML dal Servizio 2 (`8081`), ricerca multi-campo in tempo reale, scelta del numero massimo di prodotti (1–50), ordinamento client-side (4 criteri, oltre all'ordine casuale iniziale), modale dettagli, aggiunta reale al carrello (`POST /api/carrello`) e pulsante **Ordini precedenti** accanto al carrello.
 - **`carrello.html` + `js/carrello.js`**: carica il carrello da `GET /api/carrello`, modifica quantità (`PUT`), rimozione (`DELETE`), checkout reale (`POST /api/ordini/checkout`).
 - **`ordini.html` + `js/ordini.js`**: storico ordini, espansione on-demand dei dettagli via `GET /api/ordini/{id}`, pulsante **Aggiungi al carrello** per riordinare ogni articolo.
 - **`conferma.html` + `js/conferma.js`**: riepilogo numero ordine e totale dopo il checkout.
@@ -152,7 +152,7 @@ Tutte richiedono il login: senza sessione rispondono `401`.
 Nessuna credenziale o URL del database è hard-coded nel codice Java:
 - `db.driver`, `db.url`, `db.username`, `db.password`
 - `admin.username` (`admin`), `admin.password` (`wsda2026`)
-- `api.random.limit` (`6`) — limite predefinito per `GET /api/prodotti?categoria=...` quando `limit` è omesso (override via `ARCHIVIO_API_RANDOM_LIMIT`)
+- `api.random.limit` (`6`) — limite predefinito degli elenchi casuali (`GET /api/prodotti`, con o senza `categoria`) quando `limit` è omesso (override via `ARCHIVIO_API_RANDOM_LIMIT`)
 
 `AppConfig.java` legge `config.properties` e supporta override opzionale tramite variabili d'ambiente (usato da Docker Compose per collegarsi a `db-archivio:3306`).
 
@@ -164,7 +164,7 @@ Nessuna credenziale o URL del database è hard-coded nel codice Java:
 - `util/XmlResponseBuilder.java` — Genera XML conforme a `prodotti.xsd` escludendo i campi interni.
 - `filter/` — `CorsFilter` (su `/api/*` per permettere chiamate da `localhost:8080`) e `AdminAuthFilter` (su `/admin/*` per verificare `session.getAttribute("loggedIn")`).
 - `controller/`:
-  - `ProdottoApiServlet` (`/api/prodotti/*`) — API pubbliche XML senza autenticazione.
+  - `ProdottoApiServlet` (`/api/prodotti/*`) e `CategorieApiServlet` (`/api/categorie`) — API pubbliche XML senza autenticazione.
   - `LoginServlet` (`/admin/login`) — Verifica credenziali da config e setta `loggedIn = true` in `HttpSession`.
   - `LogoutServlet` (`/admin/logout`) — Chiama `session.invalidate()`.
   - `AdminProdottiServlet` (`/admin/prodotti`, `/admin/prodotti/nuovo`, `/admin/prodotti/elimina`).
@@ -179,8 +179,10 @@ Nessuna credenziale o URL del database è hard-coded nel codice Java:
 ### API Pubbliche XML del Servizio 2 (`http://localhost:8081/archivio-prodotti`)
 | Metodo | Endpoint | Descrizione | Autenticazione |
 |---|---|---|---|
-| `GET` | `/api/prodotti[?limit=N]` | Restituisce tutti i prodotti attivi in XML (limite opzionale, range `1–50`) | No |
+| `GET` | `/api/prodotti[?limit=N]` | Estrae prodotti casuali da tutte le categorie in XML (default `api.random.limit=6`, range `1–50`) | No |
 | `GET` | `/api/prodotti?categoria={elettronica\|libri\|abbigliamento}[&limit=N]` | Estrae prodotti casuali della categoria in XML (`ORDER BY RAND()`; default `api.random.limit=6`, range `1–50`) | No |
+| `GET` | `/api/prodotti/ricerca?q=testo[&categoria=...][&limit=N]` | Cerca nel DB per nome, descrizione o marca, in ordine alfabetico (equivale a `/api/prodotti?q=testo`; default e massimo 50) | No |
+| `GET` | `/api/categorie` (o `/api/prodotti/categorie`) | Elenco XML delle categorie con prodotti attivi | No |
 | `GET` | `/api/prodotti/{id}` | Dettaglio XML di un singolo prodotto | No |
 
 ---
@@ -220,7 +222,7 @@ docker exec -it shoppingrao-db-carrello mysql -u carrello_user -pcarrello_pass c
 
 ## 7. Consegna (Scadenza: 17 Gennaio 2027, 23:59)
 
-Condividere su OneDrive con **`marco.lacascia@unipa.it`** la sola cartella `consegna-assignment3`, che contiene:
+Condividere su OneDrive con **`marco.lacascia@unipa.it`** la sola cartella `shoppingrao-consegna-assignment3` (accanto alla repository, non dentro), che contiene:
 1. `archivio-prodotti-service/` e `carrello-ordini-service/`, ciascuna con `src/main` e `pom.xml`
 2. `ISTRUZIONI_CONSEGNA.md`, `docker-compose.yml` e `docker/`, per inizializzare i database
 

@@ -25,7 +25,11 @@ function inizializzaEventi() {
     if (!valoreSelezionato) return;
 
     var limit = leggiLimiteProdotti();
-    if (limit === false) return;
+    if (limit === false) {
+      // Limite non valido: si svuota il campo e si carica comunque la categoria scelta
+      $('#limite-prodotti-input').val('');
+      limit = null;
+    }
 
     $('#categoria-select').addClass('is-selected');
 
