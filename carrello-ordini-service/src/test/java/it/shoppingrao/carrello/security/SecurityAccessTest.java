@@ -21,6 +21,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.context.support.WithSecurityContextTestExecutionListener;
 import org.springframework.test.context.TestExecutionListeners;
@@ -56,6 +58,9 @@ class SecurityAccessTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private SessionRegistry sessionRegistry;
 
     @TestConfiguration
     static class StubConfig {
@@ -198,5 +203,26 @@ class SecurityAccessTest {
     void endpointApiInesistente_restituisce404ENon500() throws Exception {
         mockMvc.perform(get("/api/profilo/altro"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void sessioneChiusaDallAdmin_riceve401SuApi() throws Exception {
+        mockMvc.perform(get("/api/carrello").session(sessioneScaduta()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(containsString("Account disabilitato")));
+    }
+
+    @Test
+    void sessioneChiusaDallAdmin_vieneReindirizzataAlLoginSullePagine() throws Exception {
+        mockMvc.perform(get("/carrello.html").session(sessioneScaduta()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login.html?error=disabled"));
+    }
+
+    private MockHttpSession sessioneScaduta() {
+        MockHttpSession session = new MockHttpSession();
+        sessionRegistry.registerNewSession(session.getId(), "mario");
+        sessionRegistry.getSessionInformation(session.getId()).expireNow();
+        return session;
     }
 }

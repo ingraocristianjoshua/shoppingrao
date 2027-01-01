@@ -163,6 +163,25 @@ class UtenteServiceTest {
     }
 
     @Test
+    void registraUtente_accettaPasswordDi72ByteERifiutaQuelleOltre() {
+        utenteService.registraUtente(
+                new RegistrazioneRequest("mario", "mario@test.it", "a".repeat(72), "Mario Rossi")
+        );
+
+        assertThrows(RichiestaNonValidaException.class, () ->
+                utenteService.registraUtente(
+                        new RegistrazioneRequest("luigi", "luigi@test.it", "a".repeat(73), "Luigi Verdi")
+                )
+        );
+        // 40 caratteri accentati = 80 byte in UTF-8
+        assertThrows(RichiestaNonValidaException.class, () ->
+                utenteService.registraUtente(
+                        new RegistrazioneRequest("luigi", "luigi@test.it", "è".repeat(40), "Luigi Verdi")
+                )
+        );
+    }
+
+    @Test
     void registraUtente_rifiutaPasswordSoloSpazi() {
         assertThrows(RichiestaNonValidaException.class, () ->
                 utenteService.registraUtente(

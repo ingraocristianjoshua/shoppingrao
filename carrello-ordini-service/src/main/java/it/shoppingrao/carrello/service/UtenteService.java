@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -33,6 +34,8 @@ public class UtenteService {
 
     public static final String RUOLO_CUSTOMER = "CUSTOMER";
     public static final String RUOLO_ADMIN = "ADMIN";
+
+    private static final int MAX_BYTE_PASSWORD = 72; // limite dell'algoritmo BCrypt
 
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9._-]{3,80}$");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -213,8 +216,12 @@ public class UtenteService {
     }
 
     private void validaPassword(String password, String message) {
-        if (password == null || password.isBlank() || password.length() < 6 || password.length() > 100) {
+        if (password == null || password.isBlank() || password.length() < 6) {
             throw new RichiestaNonValidaException(message);
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTE_PASSWORD) {
+            throw new RichiestaNonValidaException(
+                    "La password è troppo lunga: massimo 72 caratteri (meno se contiene lettere accentate o emoji).");
         }
     }
 }

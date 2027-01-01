@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shoppingrao.it - Ordini Precedenti</title>
+  <link rel="icon" type="image/png" href="immagini/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=9.5">
+</head>
+<body>
+
+  <header class="main-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" title="shoppingrao.it - Torna al catalogo">
+        <div class="brand-icon">
+          <img src="immagini/logo.png" alt="Logo shoppingrao.it" class="brand-logo-img" width="38" height="38">
+        </div>
+        <div class="brand-text">
+          <h1>shoppingrao<span class="brand-tld">.it</span></h1>
+          <p>Storico Ordini</p>
+        </div>
+      </a>
+
+      <nav class="header-nav" aria-label="Navigazione ordini">
+        <a href="index.html" class="back-link" title="Torna al catalogo dei prodotti">
+          <span aria-hidden="true">&larr;</span>
+          <span>Torna al catalogo</span>
+        </a>
+        <a href="carrello.html" class="cart-link-btn" title="Vai alla pagina del carrello">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span>Carrello</span>
+          <span class="cart-badge" id="badge-carrello" aria-label="Numero articoli nel carrello">0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="cart-page-header">
+      <div class="cart-title-wrapper">
+        <h2 class="page-title">Ordini precedenti</h2>
+        <p id="contatore-ordini">Caricamento storico ordini dal back-end...</p>
+      </div>
+      <div>
+        <a href="index.html" class="btn btn-secondary">Torna al catalogo</a>
+      </div>
+    </div>
+
+    <div id="errore-ordini" class="error-banner" style="display: none;" role="alert"></div>
+
+    <div id="lista-ordini" class="orders-list">
+      <div class="message-box">
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p>Caricamento degli ordini in corso...</p>
+      </div>
+    </div>
+
+    <div id="nessun-ordine" class="message-box" style="display: none;">
+      <svg class="msg-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+        <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+      </svg>
+      <h3>Nessun ordine effettuato</h3>
+      <p>Non hai ancora completato alcun ordine. Esplora il catalogo per iniziare.</p>
+      <div style="margin-top: 1.5rem;">
+        <a href="index.html" class="btn btn-primary">Vai al catalogo</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="main-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>shoppingrao.it</strong> &mdash; Tutti i diritti riservati.</p>
+    </div>
+  </footer>
+
+  <script src="js/jquery.min.js"></script>
+  <script src="js/common.js?v=9.3"></script>
+  <script src="js/ordini.js?v=9.2"></script>
+</body>
+</html>

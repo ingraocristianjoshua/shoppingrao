@@ -60,7 +60,7 @@
             Carica, modifica, attiva/disattiva o elimina gli articoli serviti via XML.
           </p>
         </div>
-        <a href="${pageContext.request.contextPath}/admin/prodotti/nuovo${empty categoriaSelezionata ? '' : '?categoria='.concat(categoriaSelezionata)}" class="btn btn-primary">+ Nuovo Prodotto</a>
+        <a href="${pageContext.request.contextPath}/admin/prodotti/nuovo<c:out value="${empty categoriaSelezionata ? '' : '?categoria='.concat(categoriaSelezionata)}" />" class="btn btn-primary">+ Nuovo Prodotto</a>
       </div>
 
       <div class="controls-bar">
@@ -156,7 +156,7 @@
                 <td data-label="Azioni" class="actions-column">
                   <div class="actions-cell">
                     <a class="btn btn-secondary"
-                       href="${pageContext.request.contextPath}/admin/prodotti/modifica?id=${p.id}${empty categoriaSelezionata ? '' : '&categoria='.concat(categoriaSelezionata)}">Modifica</a>
+                       href="${pageContext.request.contextPath}/admin/prodotti/modifica?id=${p.id}<c:out value="${empty categoriaSelezionata ? '' : '&categoria='.concat(categoriaSelezionata)}" />">Modifica</a>
                     <form method="post" action="${pageContext.request.contextPath}/admin/prodotti/toggle">
                       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
                       <input type="hidden" name="categoriaFiltro" value="<c:out value='${categoriaSelezionata}' />">

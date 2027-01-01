@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * WSDA A.A. 2026-27 - Secondo Rilascio (Back-end e Persistenza)
+ * WSDA A.A. 2026-27 - Terzo Rilascio
  * File: js/prodotti.js
  * Descrizione: Logica della pagina principale del catalogo prodotti.
  *              - Caricamento XML dinamico dal Servizio 2 (Jakarta EE Archivio Prodotti)

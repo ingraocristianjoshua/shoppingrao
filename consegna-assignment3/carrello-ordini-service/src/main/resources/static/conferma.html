@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shoppingrao.it - Conferma Ordine</title>
+  <link rel="icon" type="image/png" href="immagini/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=10.5">
+</head>
+<body>
+
+  <header class="main-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" title="shoppingrao.it - Torna al catalogo">
+        <div class="brand-icon">
+          <img src="immagini/logo.png" alt="Logo shoppingrao.it" class="brand-logo-img" width="38" height="38">
+        </div>
+        <div class="brand-text">
+          <h1>shoppingrao<span class="brand-tld">.it</span></h1>
+          <p>Conferma Ordine</p>
+        </div>
+      </a>
+
+      <nav class="header-nav" aria-label="Navigazione conferma">
+        <a href="ordini.html" class="orders-link-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            <line x1="9" y1="12" x2="15" y2="12"></line>
+            <line x1="9" y1="16" x2="13" y2="16"></line>
+          </svg>
+          <span>Ordini precedenti</span>
+        </a>
+        <a href="carrello.html" class="cart-link-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span>Carrello</span>
+          <span class="cart-badge" id="badge-carrello">0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="confirm-card" aria-label="Conferma ordine effettuato">
+      <div class="confirm-icon-circle" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h2 class="confirm-heading">
+        Ordine effettuato con successo!
+      </h2>
+      <p class="confirm-description">
+        Il tuo ordine è stato registrato nel database ed è ora consultabile nello storico ordini.
+      </p>
+
+      <div id="riepilogo-conferma" class="confirm-summary">
+        <div class="confirm-summary-row">
+          <span>Numero ordine</span>
+          <strong id="conferma-id-ordine">#-</strong>
+        </div>
+        <div class="confirm-summary-row">
+          <span>Totale pagato</span>
+          <strong id="conferma-totale">0.00 €</strong>
+        </div>
+      </div>
+
+      <div class="confirm-actions">
+        <a href="ordini.html" class="btn btn-primary">Visualizza ordini precedenti</a>
+        <a href="index.html" class="btn btn-secondary">Torna al catalogo</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="main-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>shoppingrao.it</strong> &mdash; Tutti i diritti riservati.</p>
+    </div>
+  </footer>
+
+  <script src="js/jquery.min.js"></script>
+  <script src="js/common.js?v=9.8"></script>
+  <script src="js/conferma.js?v=9.1"></script>
+</body>
+</html>

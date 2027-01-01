@@ -26,6 +26,20 @@ public final class SecurityResponseUtils {
         writeError(request, response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", message);
     }
 
+    /**
+     * Risposta per un account disabilitato o cancellato mentre la sessione era aperta:
+     * 401 per le API, redirect al login con messaggio per le pagine HTML.
+     */
+    public static void writeAccountNonAttivo(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        if (request.getRequestURI().startsWith("/api/")) {
+            writeUnauthorized(request, response,
+                    "Account disabilitato o non più attivo. Effettua nuovamente il login.");
+        } else {
+            response.sendRedirect("/login.html?error=disabled");
+        }
+    }
+
     public static void writeForbiddenHtml(HttpServletResponse response) throws IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

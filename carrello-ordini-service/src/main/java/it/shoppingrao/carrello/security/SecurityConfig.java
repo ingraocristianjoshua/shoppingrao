@@ -71,6 +71,10 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm
                         .maximumSessions(-1)
                         .sessionRegistry(sessionRegistry())
+                        // Sessione chiusa dall'amministratore (account disabilitato o cancellato):
+                        // senza questa strategia Spring risponderebbe 200 con un testo predefinito in inglese
+                        .expiredSessionStrategy(event -> SecurityResponseUtils.writeAccountNonAttivo(
+                                event.getRequest(), event.getResponse()))
                 )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {

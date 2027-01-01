@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * WSDA A.A. 2026-27 - Secondo Rilascio
+ * WSDA A.A. 2026-27 - Terzo Rilascio
  * File: js/ordini.js
  * Descrizione: Carica lo storico degli ordini precedenti in formato XML,
  *              visualizza i dettagli di ciascun ordine (caricati via XML dal backend)

@@ -10,8 +10,8 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * Entità Utente predisposta per la futura versione multi-utente con autenticazione (Rilascio 3).
- * Nel rilascio attuale viene associato un utente guest predefinito a carrello e ordini.
+ * Account registrato (ordinario o amministratore), usato da Spring Security per l'autenticazione.
+ * Carrello e ordini sono associati all'utente autenticato; la password è salvata solo come hash BCrypt.
  */
 @Entity
 @Table(name = "utenti")

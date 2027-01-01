@@ -43,13 +43,7 @@ public class ActiveUserFilter extends OncePerRequestFilter {
                 if (session != null) {
                     session.invalidate();
                 }
-                String uri = request.getRequestURI();
-                if (uri.startsWith("/api/")) {
-                    SecurityResponseUtils.writeUnauthorized(request, response,
-                            "Account disabilitato o non più attivo. Effettua nuovamente il login.");
-                    return;
-                }
-                response.sendRedirect("/login.html?error=disabled");
+                SecurityResponseUtils.writeAccountNonAttivo(request, response);
                 return;
             }
         }

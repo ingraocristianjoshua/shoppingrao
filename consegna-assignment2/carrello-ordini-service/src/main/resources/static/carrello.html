@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shoppingrao.it - Carrello</title>
+  <link rel="icon" type="image/png" href="immagini/logo.png">
+  <!-- Foglio di stile CSS esterno -->
+  <link rel="stylesheet" href="css/style.css?v=9.6">
+</head>
+<body>
+
+  <!-- ======================================================================
+       1. Intestazione della pagina - Requisito Sezione 4
+       ====================================================================== -->
+  <header class="main-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" title="shoppingrao.it - Torna al catalogo">
+        <div class="brand-icon">
+          <img src="immagini/logo.png" alt="Logo shoppingrao.it" class="brand-logo-img" width="38" height="38">
+        </div>
+        <div class="brand-text">
+          <h1>shoppingrao<span class="brand-tld">.it</span></h1>
+          <p>Gestione Carrello</p>
+        </div>
+      </a>
+
+      <!-- Collegamenti di navigazione (Sezione 2 e 4) -->
+      <nav class="header-nav" aria-label="Navigazione catalogo">
+        <a href="ordini.html" class="orders-link-btn" title="Visualizza storico ordini precedenti">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            <line x1="9" y1="12" x2="15" y2="12"></line>
+            <line x1="9" y1="16" x2="13" y2="16"></line>
+          </svg>
+          <span>Ordini precedenti</span>
+        </a>
+        <a href="index.html" class="back-link" title="Torna al catalogo dei prodotti">
+          <span aria-hidden="true">&larr;</span>
+          <span>Torna al catalogo</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       Contenuto Principale: Gestione del carrello (Sezione 4)
+       ====================================================================== -->
+  <main class="container">
+    
+    <!-- Intestazione sezione Carrello con Titolo "Carrello" (Requisito esplicito Sezione 4) -->
+    <div class="cart-page-header">
+      <div class="cart-title-wrapper">
+        <h2 class="page-title">Carrello</h2>
+        <p id="contatore-elementi-carrello">Caricamento articoli dal server...</p>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn btn-danger" id="btn-svuota-carrello" onclick="chiediSvuotaCarrello()" style="display: none;">Svuota carrello</button>
+        <a href="index.html" class="btn btn-secondary">Continua gli acquisti</a>
+      </div>
+    </div>
+
+    <div id="banner-avvisi-carrello" class="cart-sync-banner" role="alert" style="display: none;"></div>
+
+    <div id="contenitore-carrello">
+      
+      <!-- Sezione carrello con articoli letti dinamicamente tramite AJAX da /api/carrello -->
+      <div id="sezione-carrello-pieno" class="cart-layout">
+        
+        <!-- Tabella con area per la visualizzazione dei prodotti -->
+        <div class="cart-items-card">
+          <table class="cart-table" aria-label="Contenuto del carrello">
+            <thead>
+              <tr>
+                <th scope="col">Prodotto</th>
+                <th scope="col">Prezzo Unitario</th>
+                <th scope="col">Quantità</th>
+                <th scope="col">Totale Parziale</th>
+                <th scope="col">Azione</th>
+              </tr>
+            </thead>
+            <!-- Corpo popolato dinamicamente tramite AJAX da js/carrello.js -->
+            <tbody id="corpo-tabella-carrello">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Riepilogo e Totale complessivo (Sezione 4) -->
+        <aside class="cart-summary-card" aria-label="Riepilogo totale carrello">
+          <h3 class="summary-title">Riepilogo Ordine</h3>
+          
+          <div class="summary-row">
+            <span>Subtotale articoli</span>
+            <span id="subtotale-complessivo">0.00 €</span>
+          </div>
+
+          <div class="summary-row">
+            <span>Spedizione standard</span>
+            <span style="color: var(--status-available); font-weight: 600;">Gratuita</span>
+          </div>
+
+          <!-- Totale complessivo calcolato lato client -->
+          <div class="summary-row total-row">
+            <span>Totale complessivo</span>
+            <span id="totale-complessivo" class="total-amount">0.00 €</span>
+          </div>
+
+          <button type="button" class="btn btn-primary checkout-btn" id="btn-checkout" onclick="eseguiCheckout()">
+            Procedi al Checkout
+          </button>
+        </aside>
+
+      </div>
+
+      <!-- Vista mostrata se tutti gli articoli vengono rimossi dal carrello -->
+      <div id="sezione-carrello-vuoto" class="message-box" style="display: none;">
+        <svg class="msg-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+        <h3>Il carrello è vuoto</h3>
+        <p>Non sono presenti prodotti nel carrello. Torna al catalogo per aggiungere nuovi articoli.</p>
+        <div style="margin-top: 1.5rem;">
+          <a href="index.html" class="btn btn-primary">Vai al catalogo</a>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Modale di conferma rimozione articolo (sostituisce confirm() nativo) -->
+  <div
+    id="modale-conferma-rimozione"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-rimozione-titolo"
+    style="display: none;"
+  >
+    <div class="modal-dialog" style="max-width: 460px;">
+      <div class="modal-header">
+        <h2 id="modal-rimozione-titolo">Rimuovi dal carrello</h2>
+        <button type="button" class="modal-close-btn" id="btn-chiudi-modale-rimozione" aria-label="Chiudi finestra" title="Chiudi (Esc)">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div style="padding: 1.5rem 1.75rem;">
+        <p id="modal-rimozione-testo" style="color: var(--text-secondary); font-size: 0.96rem;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-annulla-rimozione">Annulla</button>
+        <button type="button" class="btn btn-danger" id="btn-conferma-rimozione">Rimuovi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       Piè di Pagina (Footer)
+       ====================================================================== -->
+  <footer class="main-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 <strong>shoppingrao.it</strong> &mdash; Tutti i diritti riservati.</p>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       Libreria jQuery e Script JavaScript Esterno Carrello
+       ====================================================================== -->
+  <script src="js/jquery.min.js"></script>
+  <script src="js/common.js?v=9.3"></script>
+  <script src="js/carrello.js?v=9.5"></script>
+
+</body>
+</html>

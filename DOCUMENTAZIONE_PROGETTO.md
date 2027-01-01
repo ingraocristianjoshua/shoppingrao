@@ -1,6 +1,6 @@
 # Documentazione Tecnica Completa — `shoppingrao.it` (WSDA A.A. 2026-27)
 
-> **Nota:** Questo file è **solo per studio e preparazione all'esame orale**. Si trova nella root del progetto e **NON va consegnato** (la consegna richiede esclusivamente le due cartelle `src/main`).
+> **Nota:** Questo file è **solo per studio e preparazione all'esame orale**. Si trova nella root del progetto e **NON va consegnato** (cosa consegnare: sezione 7). Aggiornato al **terzo rilascio**.
 
 ---
 
@@ -15,21 +15,22 @@ Il progetto implementa una piattaforma e-commerce completa composta da **due ser
 ```text
                         ┌────────────────────────────────────┐
                         │   Browser (HTML5 + CSS3 + jQuery)  │
-                        │ index / carrello / ordini / conferma│
+                        │ catalogo, carrello, ordini, login, │
+                        │ registrazione, profilo, admin      │
                         └─────────┬─────────────────┬────────┘
                                   │                 │
-         HTTP (API XML + Static)  │                 │ HTTP (AJAX XML + CORS)
+      HTTP (XML + JSON + Static)  │                 │ HTTP (AJAX XML + CORS)
                                   ▼                 ▼
 ┌─────────────────────────────────────────┐   ┌──────────────────────────────────────────┐
 │  Servizio 1: carrello-ordini-service    │   │  Servizio 2: archivio-prodotti-service   │
 │  Spring Boot 3.4.5 (Tomcat embedded)    │   │  Jakarta EE 10 (Tomcat 10.1 standalone)  │
 │  Porta: 8080                            │   │  Porta: 8081 (/archivio-prodotti)        │
 │                                         │   │                                          │
-│  - CarrelloController                   │   │  - ProdottoApiServlet (pubblica, no auth)│
-│  - OrdiniController                     │   │  - LoginServlet / LogoutServlet          │
-│  - CarrelloService / OrdineService      │   │  - AdminAuthFilter (sessione loggedIn)   │
-│  - UtenteService (guest oggi, multi-    │   │  - AdminProdottiServlet (CRUD)           │
-│    utenza pronta per Rilascio 3)        │   │  - ModificaProdottoServlet (MVC + JSP)   │
+│  - Spring Security (SecurityConfig)     │   │  - ProdottoApiServlet (pubblica, no auth)│
+│  - Auth / Profilo / AdminController     │   │  - LoginServlet / LogoutServlet          │
+│  - CarrelloController, OrdiniController │   │  - AdminAuthFilter (sessione loggedIn)   │
+│  - CarrelloService / OrdineService      │   │  - AdminProdottiServlet (CRUD)           │
+│  - UtenteService (utente autenticato)   │   │  - ModificaProdottoServlet (MVC + JSP)   │
 │  - ArchivioProdottiClient (RestTemplate)├──►│  - ProdottoService -> JdbcProdottoDao    │
 │  - Spring Data JPA / Hibernate          │   │  - XmlResponseBuilder                    │
 └───────────────────┬─────────────────────┘   └────────────────────┬─────────────────────┘
@@ -59,8 +60,8 @@ Entrambi i database girano in container Docker separati definiti in `docker-comp
 | Archivio Prodotti | `shoppingrao-db-archivio` | `localhost:3307` | `archivio_prodotti_db` | `archivio_user` / `archivio_pass` | `docker/db-archivio/init.sql` |
 
 ### 2.1 Schema `carrello_ordini_db` (Servizio 1 — Spring Data JPA)
-Pensato **già per la futura multi-utenza con login (Rilascio 3)**:
-- **`utenti`**: `id`, `username`, `email`, `password_hash`, `nome_completo`, `ruolo`, `attivo`, `data_creazione`. (Nel Rilascio 2 viene usato un utente `guest` di default.)
+Ogni carrello e ogni ordine appartiene a un utente registrato:
+- **`utenti`**: `id`, `username`, `email`, `password_hash`, `nome_completo`, `ruolo`, `attivo`, `data_creazione`. `ruolo` vale `CUSTOMER` o `ADMIN`; `password_hash` contiene l'hash BCrypt, mai la password. Il database parte senza utenti: l'amministratore lo crea `AdminInitializer` all'avvio.
 - **`carrello_elementi`**: `id`, `utente_id` (FK → `utenti`), `id_prodotto`, `nome`, `prezzo_unitario`, `quantita`, `immagine`, `data_aggiunta`. Vincolo `UNIQUE (utente_id, id_prodotto)`.
 - **`ordini`**: `id`, `utente_id` (FK → `utenti`), `data_ordine`, `stato`, `totale_complessivo`, `note`.
 - **`ordine_elementi`**: `id`, `ordine_id` (FK → `ordini`), `id_prodotto`, `nome`, `prezzo_unitario`, `quantita`, `immagine`.
@@ -69,7 +70,7 @@ Pensato **già per la futura multi-utenza con login (Rilascio 3)**:
 - **`prodotti`**:
   - *Campi esportati negli XML pubblici:* `id`, `categoria`, `nome`, `descrizione`, `prezzo`, `marca`, `immagine`, `disponibilita`.
   - *Campi interni **NON** esportati negli XML:* `sku` (UNIQUE), `quantita_stock`, `attivo`, `note_interne`, `data_creazione`, `data_aggiornamento`.
-  - Popolamento iniziale: **18 prodotti** (6 `elettronica`, 6 `libri`, 6 `abbigliamento`).
+  - Popolamento iniziale: **30 prodotti** (10 `elettronica`, 10 `libri`, 10 `abbigliamento`).
 
 ---
 
@@ -77,16 +78,21 @@ Pensato **già per la futura multi-utenza con login (Rilascio 3)**:
 
 ### Struttura package (`src/main/java/it/shoppingrao/carrello/`)
 - `CarrelloOrdiniApplication.java` — Entry point Spring Boot.
+- `config/AdminInitializer.java` — All'avvio crea l'amministratore di prova se non esiste già.
 - `config/AppConfig.java` — Configura il bean `RestTemplate` con base URL del Servizio 2 (`archivio.service.base-url`).
 - `model/` — Entità JPA: `Utente`, `CarrelloElemento`, `Ordine`, `OrdineElemento`.
 - `repository/` — Interfacce Spring Data JPA: `UtenteRepository`, `CarrelloElementoRepository`, `OrdineRepository`.
 - `client/` — `ArchivioProdottiClient` e `ProdottoEsternoDto`: chiama `GET /api/prodotti/{id}` sul Servizio 2 e fa parsing sicuro XML (con XXE disabilitato).
-- `service/` — `UtenteService`, `CarrelloService`, `OrdineService` (logica di business transazionale).
+- `security/` — `SecurityConfig` (regole di accesso), `CustomUserDetailsService` (carica l'utente dal DB), `ActiveUserFilter` (ricontrolla l'account a ogni richiesta), `SecurityResponseUtils` (risposte 401/403).
+- `dto/` — Oggetti di scambio: `RegistrazioneRequest`, `LoginRequest`, `ProfiloAggiornamentoRequest`, `UtenteDto` (senza password) e quelli di carrello e ordini.
+- `service/` — `UtenteService` (registrazione, profilo, amministrazione, utente corrente), `CarrelloService`, `OrdineService` (logica di business transazionale).
 - `xml/XmlSerializerService.java` — Serializza carrello, storico ordini, dettaglio ordine, conferma checkout ed errori in formato XML con escape sicuro.
-- `controller/` — `CarrelloController` (`/api/carrello`), `OrdiniController` (`/api/ordini`).
-- `exception/` — `GlobalExceptionHandler` (`@RestControllerAdvice`) + eccezioni di dominio (`RichiestaNonValidaException`, `RisorsaNonTrovataException`, `ServizioEsternoException`).
+- `controller/` — `AuthController` (`/api/auth`), `ProfiloController` (`/api/profilo`), `AdminController` (`/api/admin/utenti`), `CarrelloController` (`/api/carrello`), `OrdiniController` (`/api/ordini`).
+- `exception/` — `GlobalExceptionHandler` (`@RestControllerAdvice`) + eccezioni di dominio (`RichiestaNonValidaException`, `ConflittoRisorsaException`, `RisorsaNonTrovataException`, `ServizioEsternoException`).
 
 ### API REST XML del Servizio 1 (`http://localhost:8080`)
+Tutte richiedono il login: senza sessione rispondono `401`.
+
 | Metodo | Endpoint | Descrizione | Risposta |
 |---|---|---|---|
 | `GET` | `/api/carrello[?sync=true\|false]` | Legge il carrello dal DB; con `sync=true` (default) riallinea prezzi e disponibilità dal Servizio 2 (avvisi negli header `X-Carrello-Avvisi` / `X-Carrello-Non-Disponibili`, body XML conforme a `carrello.xsd`) | `200` XML `<carrello>` |
@@ -97,12 +103,46 @@ Pensato **già per la futura multi-utenza con login (Rilascio 3)**:
 | `GET` | `/api/ordini` | Elenco storico ordini ordinati dal più recente | `200` XML `<ordini>` |
 | `GET` | `/api/ordini/{idOrdine}` | Dettaglio singolo ordine in formato analogo al carrello | `200` XML `<ordine>` |
 
+### API REST JSON del Servizio 1 (Rilascio 3)
+| Metodo | Endpoint | Descrizione | Accesso |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Crea un account `CUSTOMER` (`201`; `400` dati non validi; `409` username o email già in uso) | Pubblico |
+| `POST` | `/api/auth/login` | Autentica e apre la sessione (`401` credenziali errate; `403` account disabilitato) | Pubblico |
+| `POST` | `/api/auth/logout` | Invalida la sessione | Pubblico |
+| `GET` | `/api/auth/me` | Dice al front-end se c'è un utente autenticato | Pubblico |
+| `GET` / `PUT` | `/api/profilo` | Legge / modifica nome, email e password **del proprio** profilo | Autenticato |
+| `GET` | `/api/admin/utenti` | Elenco degli account ordinari | `ADMIN` |
+| `PATCH` | `/api/admin/utenti/{id}/disabilita` e `/abilita` | Blocca / riattiva un account ordinario | `ADMIN` |
+| `DELETE` | `/api/admin/utenti/{id}` | Cancella l'account con il suo carrello e i suoi ordini | `ADMIN` |
+
 ### Front-End (`src/main/resources/static/`)
+- **`login.html` e `register.html` + `js/auth.js`**: accesso e registrazione; dopo il login l'admin va su `admin.html`, gli altri sul catalogo.
+- **`profilo.html` + `js/profilo.js`**: consultazione e modifica dei propri dati; username, ruolo e stato sono in sola lettura.
+- **`admin.html` + `js/admin.js`**: elenco utenti con Disabilita/Abilita ed Elimina (con conferma).
 - **`index.html` + `js/prodotti.js`**: catalogo prodotti, selezione categoria via AJAX XML dal Servizio 2 (`8081`), ricerca multi-campo in tempo reale, ordinamento client-side (4 criteri), modale dettagli, aggiunta reale al carrello (`POST /api/carrello`) e pulsante **Ordini precedenti** accanto al carrello.
 - **`carrello.html` + `js/carrello.js`**: carica il carrello da `GET /api/carrello`, modifica quantità (`PUT`), rimozione (`DELETE`), checkout reale (`POST /api/ordini/checkout`).
 - **`ordini.html` + `js/ordini.js`**: storico ordini, espansione on-demand dei dettagli via `GET /api/ordini/{id}`, pulsante **Aggiungi al carrello** per riordinare ogni articolo.
 - **`conferma.html` + `js/conferma.js`**: riepilogo numero ordine e totale dopo il checkout.
-- **`js/common.js`**: configurazione endpoint, escaping HTML, parsing XML `<errore>`, toast di notifica non bloccanti, aggiornamento badge carrello.
+- **`js/common.js`**: configurazione endpoint, escaping HTML, parsing XML `<errore>`, toast di notifica non bloccanti, aggiornamento badge carrello, menu dell'utente nell'header e logout.
+
+### Sicurezza e multi-utenza (Rilascio 3)
+**Registrazione.** `UtenteService.registraUtente` valida i dati, controlla che username ed email siano liberi, cifra la password con BCrypt e imposta **sempre** il ruolo `CUSTOMER`. `RegistrazioneRequest` non ha un campo ruolo: se qualcuno lo aggiunge alla richiesta viene ignorato. La password va da 6 caratteri a 72 byte, il limite di BCrypt.
+
+**Login, passo per passo.**
+1. `AuthController` passa username e password all'`AuthenticationManager` di Spring Security.
+2. `CustomUserDetailsService` carica l'utente dal DB via JPA; `BCryptPasswordEncoder` confronta la password con l'hash.
+3. L'identità viene salvata nella sessione HTTP; il browser la ritrova con il cookie `JSESSIONID`. Se esisteva già una sessione, il suo ID cambia (difesa dalla *session fixation*).
+4. La sessione viene registrata nel `SessionRegistry`, così l'admin può chiuderla.
+
+**Regole di accesso (`SecurityConfig`).**
+- Pubblici: catalogo, login, registrazione, file statici e `/api/auth/**`.
+- Solo `ADMIN`: `/admin.html` e `/api/admin/**`.
+- Tutto il resto richiede il login.
+- Senza login: le API rispondono `401`, le pagine rimandano a `login.html`. Con il ruolo sbagliato: `403`.
+
+**Separazione dei dati.** Il server non accetta mai un ID utente dal browser: lo ricava dalla sessione con `UtenteService.getUtenteCorrente()`. Gli ordini si cercano con `findByIdAndUtenteId`: chiedere l'ordine di un altro dà `404`, come se non esistesse.
+
+**Disabilitazione e cancellazione.** L'account disabilitato resta nel DB con `attivo = false` e non può più fare login; quello cancellato sparisce insieme a carrello e ordini. In entrambi i casi le sessioni aperte vengono chiuse, e `ActiveUserFilter` ricontrolla l'account nel DB a ogni richiesta. L'admin può agire solo sugli account ordinari.
 
 ---
 
@@ -112,7 +152,7 @@ Pensato **già per la futura multi-utenza con login (Rilascio 3)**:
 Nessuna credenziale o URL del database è hard-coded nel codice Java:
 - `db.driver`, `db.url`, `db.username`, `db.password`
 - `admin.username` (`admin`), `admin.password` (`wsda2026`)
-- `api.random.limit` (`15`) — limite predefinito per `GET /api/prodotti?categoria=...` quando `limit` è omesso (override via `ARCHIVIO_API_RANDOM_LIMIT`)
+- `api.random.limit` (`6`) — limite predefinito per `GET /api/prodotti?categoria=...` quando `limit` è omesso (override via `ARCHIVIO_API_RANDOM_LIMIT`)
 
 `AppConfig.java` legge `config.properties` e supporta override opzionale tramite variabili d'ambiente (usato da Docker Compose per collegarsi a `db-archivio:3306`).
 
@@ -133,19 +173,21 @@ Nessuna credenziale o URL del database è hard-coded nel codice Java:
 ### Viste JSP (`src/main/webapp/WEB-INF/views/`)
 - `admin/login.jsp`, `admin/prodotti.jsp`, `admin/nuovo-prodotto.jsp`, `admin/modifica-prodotto.jsp`, `admin/_prodotto-form-fields.jsp`, `error.jsp`.
 - Foglio di stile dedicato: `webapp/css/admin.css`.
+- **Protezione XSS:** i dati che arrivano dall'utente o dal DB si stampano con `<c:out>`, che trasforma `<`, `>` e le virgolette in testo innocuo. Vale anche per il parametro `categoria` nei link.
+- **Protezione CSRF:** i form che modificano i prodotti contengono un token segreto (`csrfToken`) verificato dal server.
 
 ### API Pubbliche XML del Servizio 2 (`http://localhost:8081/archivio-prodotti`)
 | Metodo | Endpoint | Descrizione | Autenticazione |
 |---|---|---|---|
 | `GET` | `/api/prodotti[?limit=N]` | Restituisce tutti i prodotti attivi in XML (limite opzionale, range `1–50`) | No |
-| `GET` | `/api/prodotti?categoria={elettronica\|libri\|abbigliamento}[&limit=N]` | Estrae prodotti casuali della categoria in XML (`ORDER BY RAND()`; default `api.random.limit=15`, range `1–50`) | No |
+| `GET` | `/api/prodotti?categoria={elettronica\|libri\|abbigliamento}[&limit=N]` | Estrae prodotti casuali della categoria in XML (`ORDER BY RAND()`; default `api.random.limit=6`, range `1–50`) | No |
 | `GET` | `/api/prodotti/{id}` | Dettaglio XML di un singolo prodotto | No |
 
 ---
 
 ## 5. Gestione degli Errori
 
-- **Back-end Servizio 1:** `GlobalExceptionHandler` restituisce codici HTTP semantici (`400`, `404`, `503` se il Servizio 2 non risponde, `500`) con body XML `<errore><codice>...</codice><messaggio>...</messaggio></errore>`.
+- **Back-end Servizio 1:** `GlobalExceptionHandler` restituisce codici HTTP semantici (`400`, `401`, `403`, `404`, `409`, `503` se il Servizio 2 non risponde, `500`). Il body è XML `<errore><codice>...</codice><messaggio>...</messaggio></errore>` per carrello e ordini, JSON con gli stessi campi per le altre API.
 - **Back-end Servizio 2:** `ProdottoApiServlet` restituisce errori XML strutturati (`400`, `404`, `500`); `web.xml` indirizza gli errori HTML `404`/`500` a `error.jsp`.
 - **Front-end:** `common.js` legge il tag `<messaggio>` dagli errori XML e li mostra all'utente tramite **toast** o banner informativi (zero `alert()`).
 
@@ -176,13 +218,13 @@ docker exec -it shoppingrao-db-carrello mysql -u carrello_user -pcarrello_pass c
 
 ---
 
-## 7. Consegna (Scadenza: 30 Dicembre 2026, 23:59)
+## 7. Consegna (Scadenza: 17 Gennaio 2027, 23:59)
 
-Condividere su OneDrive con **`marco.lacascia@unipa.it`** **ESCLUSIVAMENTE** le due cartelle `src/main`:
-1. `archivio-prodotti-service/src/main`
-2. `carrello-ordini-service/src/main`
+Condividere su OneDrive con **`marco.lacascia@unipa.it`** la sola cartella `consegna-assignment3`, che contiene:
+1. `archivio-prodotti-service/` e `carrello-ordini-service/`, ciascuna con `src/main` e `pom.xml`
+2. `ISTRUZIONI_CONSEGNA.md`, `docker-compose.yml` e `docker/`, per inizializzare i database
 
-**NON condividere** le intere cartelle dei progetti, `target/`, `docker-compose.yml` o questo file di documentazione.
+**NON condividere** le intere cartelle dei progetti, `target/` o questo file di documentazione.
 
 ---
 
@@ -190,7 +232,15 @@ Condividere su OneDrive con **`marco.lacascia@unipa.it`** **ESCLUSIVAMENTE** le 
 
 1. **Perché due database separati?** Per garantire il disaccoppiamento tra microservizi: nessun servizio dipende dallo schema interno dell'altro.
 2. **Come comunicano i due servizi?** Esclusivamente via HTTP XML tramite `ArchivioProdottiClient` (Spring `RestTemplate`), che chiama `GET /api/prodotti/{id}` su porta `8081`.
-3. **Come funziona la multi-utenza futura?** `carrello_elementi` e `ordini` hanno già la foreign key `utente_id` verso la tabella `utenti`. Oggi `UtenteService` restituisce l'utente `guest`; nel Rilascio 3 basterà leggere l'utente autenticato dalla sessione.
-4. **Come funziona il login admin?** `LoginServlet` confronta le credenziali lette da `config.properties` e salva `session.setAttribute("loggedIn", Boolean.TRUE)`. `AdminAuthFilter` controlla questo attributo su ogni richiesta a `/admin/*`; `LogoutServlet` chiama `session.invalidate()`.
+3. **Come funziona la multi-utenza?** `carrello_elementi` e `ordini` hanno la foreign key `utente_id` verso `utenti`. `UtenteService.getUtenteCorrente()` ricava l'utente dalla sessione di Spring Security e ogni query filtra per il suo ID.
+4. **Come funziona il login admin del catalogo?** `LoginServlet` confronta le credenziali lette da `config.properties` e salva `session.setAttribute("loggedIn", Boolean.TRUE)`. `AdminAuthFilter` controlla questo attributo su ogni richiesta a `/admin/*`; `LogoutServlet` chiama `session.invalidate()`.
 5. **Dov'è il pattern MVC?** Nella modifica prodotti dell'area Admin: `ModificaProdottoServlet` (**Controller**) recupera/aggiorna il bean `Prodotto` (**Model**) tramite `ProdottoService` e `JdbcProdottoDao`, e fa `forward` a `modifica-prodotto.jsp` (**View**).
 6. **Come sono protette le query SQL?** Tutti gli accessi JDBC usano `PreparedStatement` con parametri posizionali (`?`), prevenendo SQL injection.
+7. **Perché due amministratori diversi?** Lo chiede la consegna: `admin` gestisce i prodotti nel servizio Jakarta EE, `admin_utenti` gestisce gli account nel modulo Spring Boot. Non condividono né database né sessione.
+8. **Come sono salvate le password?** Come hash BCrypt: non si può risalire alla password, e il salt casuale rende diversi gli hash di due password uguali. Al login Spring confronta la password inserita con l'hash.
+9. **Un utente può vedere l'ordine di un altro cambiando l'ID nell'URL?** No: la query cerca per ID ordine **e** ID utente, quindi risponde `404`.
+10. **Un utente può diventare admin?** No: registrazione e profilo non accettano il ruolo, e `/api/admin/**` richiede `ROLE_ADMIN` lato server. Nascondere il pulsante "Area Admin" è solo estetica.
+11. **Cosa succede se l'admin disabilita un utente già collegato?** La sua sessione viene chiusa: alla richiesta successiva riceve `401` dalle API, oppure torna al login se apre una pagina.
+12. **Differenza tra `401` e `403`?** `401`: non so chi sei, fai il login. `403`: so chi sei, ma non hai il permesso.
+13. **Perché CSRF è disattivato in Spring Boot?** È una semplificazione: la consegna non lo richiede e il front-end usa chiamate AJAX. È però un limite reale, perché l'autenticazione usa un cookie di sessione: in produzione andrebbe attivato, inviando il token nelle richieste AJAX. Nell'area admin del catalogo il token CSRF c'è.
+14. **Cos'è un attacco XSS e come lo evitate?** È codice JavaScript inserito in un dato e poi eseguito dal browser di chi apre la pagina. Si evita trasformando i caratteri speciali prima di stamparli: `<c:out>` nelle JSP, `escapeHtml()` in `common.js`.

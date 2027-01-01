@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * WSDA A.A. 2026-27 - Secondo Rilascio (Back-end e Persistenza)
+ * WSDA A.A. 2026-27 - Terzo Rilascio
  * File: js/carrello.js
  * Descrizione: Gestione persistente del carrello tramite API XML di Spring Boot
  *              (/api/carrello e /api/ordini/checkout) su database MySQL.

@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * WSDA A.A. 2026-27 - Secondo Rilascio
+ * WSDA A.A. 2026-27 - Terzo Rilascio
  * File: js/conferma.js
  * Descrizione: Recupera i dati autorevoli dell'ordine confermato dal backend XML
  *              (GET /api/ordini/{idOrdine}) e aggiorna il contatore del carrello.
